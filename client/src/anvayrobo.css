@@ -2480,3 +2480,163 @@ body {
 .editor-bottom .btn.full:hover {
   filter: brightness(1.04);
 }
+
+/* ==========================================================================
+   Teacher Profile & Settings — Professional Responsive UI (Desktop & Mobile)
+   ========================================================================== */
+.teacher-settings-grid {
+  display: grid !important;
+  grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  gap: 18px !important;
+  align-items: stretch !important;
+}
+
+.teacher-settings-grid .settings-card {
+  background: var(--anv-surface) !important;
+  border: 1px solid var(--anv-border) !important;
+  border-radius: 20px !important;
+  padding: 20px !important;
+  box-shadow: var(--anv-shadow-sm) !important;
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 16px !important;
+  min-width: 0;
+}
+
+.teacher-settings-grid .settings-card-header h3 {
+  display: flex !important;
+  align-items: center !important;
+  gap: 10px !important;
+  margin: 0 0 6px !important;
+  font-size: 16.5px !important;
+  font-weight: 800 !important;
+  color: var(--anv-text) !important;
+}
+
+.teacher-settings-grid .settings-card-header h3 svg {
+  width: 32px;
+  height: 32px;
+  padding: 7px;
+  border-radius: 10px;
+  background: rgba(8, 102, 232, 0.12);
+  color: var(--anv-primary);
+  flex-shrink: 0;
+}
+
+.teacher-settings-grid form.settings-card .settings-card-header h3 svg {
+  background: rgba(245, 158, 11, 0.14);
+  color: #f59e0b;
+}
+
+.teacher-settings-grid .settings-card-header p {
+  margin: 0 !important;
+  font-size: 13px !important;
+  line-height: 1.45 !important;
+  color: var(--anv-text-muted) !important;
+}
+
+.teacher-settings-grid .asset-box-card {
+  background: var(--anv-bg) !important;
+  border: 1px solid var(--anv-border) !important;
+  border-radius: 16px !important;
+  padding: 16px !important;
+  display: grid !important;
+  gap: 12px !important;
+  justify-items: center !important;
+  text-align: center !important;
+}
+
+.teacher-settings-grid .asset-preview-container.signature-checkerboard {
+  width: 100% !important;
+  max-width: 320px !important;
+  height: 120px !important;
+  border-radius: 14px !important;
+  border: 1.5px dashed rgba(8, 102, 232, 0.35) !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  overflow: hidden !important;
+  padding: 10px !important;
+}
+
+.teacher-settings-grid .asset-preview-img {
+  max-width: 100% !important;
+  max-height: 100% !important;
+  object-fit: contain !important;
+}
+
+.teacher-settings-grid .asset-desc {
+  margin: 0 !important;
+  font-size: 12px !important;
+  color: var(--anv-text-muted) !important;
+}
+
+.teacher-settings-grid .asset-upload-label-btn {
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 8px !important;
+  padding: 10px 18px !important;
+  border-radius: 12px !important;
+  border: 1.5px solid var(--anv-primary) !important;
+  background: rgba(8, 102, 232, 0.08) !important;
+  color: var(--anv-primary) !important;
+  font-size: 13px !important;
+  font-weight: 700 !important;
+  cursor: pointer !important;
+  transition: background 0.15s ease, transform 0.12s ease;
+}
+
+.teacher-settings-grid .asset-upload-label-btn:hover {
+  background: rgba(8, 102, 232, 0.14) !important;
+}
+
+.teacher-settings-grid .settings-form-col {
+  display: grid !important;
+  gap: 14px !important;
+}
+
+.teacher-settings-grid .password-field-wrapper {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.teacher-settings-grid .password-field-wrapper input {
+  width: 100% !important;
+  height: 44px !important;
+  border-radius: 12px !important;
+  padding-right: 42px !important;
+  background: var(--anv-bg) !important;
+  border: 1px solid var(--anv-border) !important;
+  color: var(--anv-text) !important;
+}
+
+.teacher-settings-grid form.settings-card .btn.primary {
+  width: 100% !important;
+  justify-content: center !important;
+  border-radius: 14px !important;
+  padding: 12px 16px !important;
+  font-size: 14px !important;
+  font-weight: 800 !important;
+  background: linear-gradient(135deg, #0866e8 0%, #2b95ff 100%) !important;
+  color: #ffffff !important;
+  border: 0 !important;
+  box-shadow: 0 8px 20px rgba(8, 102, 232, 0.26) !important;
+}
+
+@media (max-width: 767px) {
+  .teacher-settings-grid {
+    grid-template-columns: minmax(0, 1fr) !important;
+    gap: 14px !important;
+  }
+
+  .teacher-settings-grid .settings-card {
+    padding: 16px !important;
+    border-radius: 18px !important;
+  }
+
+  .teacher-settings-grid .asset-upload-label-btn {
+    width: 100% !important;
+  }
+}
