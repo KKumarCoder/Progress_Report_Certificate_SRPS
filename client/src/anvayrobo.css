@@ -2639,4 +2639,14 @@ body {
   .teacher-settings-grid .asset-upload-label-btn {
     width: 100% !important;
   }
+
+  .anv-notif-popover {
+    position: fixed !important;
+    top: 72px !important;
+    left: 12px !important;
+    right: 12px !important;
+    width: auto !important;
+    max-width: none !important;
+    z-index: 120 !important;
+  }
 }
