@@ -2674,3 +2674,172 @@ body {
   object-fit: contain !important;
   padding: 2px;
 }
+
+/* ==========================================================================
+   Staff Profile Modal — Professional Responsive UI (Desktop & Mobile)
+   ========================================================================== */
+.staff-view-modal {
+  width: min(560px, calc(100vw - 24px)) !important;
+  max-width: calc(100vw - 24px) !important;
+  max-height: 90dvh !important;
+  overflow-y: auto !important;
+  overflow-x: hidden !important;
+  border-radius: 22px !important;
+  padding: 18px !important;
+  box-sizing: border-box !important;
+  background: var(--anv-surface) !important;
+  border: 1px solid var(--anv-border) !important;
+  box-shadow: 0 24px 56px rgba(15, 23, 42, 0.28) !important;
+}
+
+.staff-view-modal .modal-head {
+  padding-bottom: 12px !important;
+  margin-bottom: 14px !important;
+  border-bottom: 1px solid var(--anv-border) !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  gap: 10px !important;
+}
+
+.staff-view-modal .modal-head h2 {
+  margin: 0 !important;
+  font-size: 18px !important;
+  font-weight: 800 !important;
+  color: var(--anv-text) !important;
+}
+
+.staff-view-card {
+  display: grid !important;
+  gap: 14px !important;
+}
+
+.staff-view-header {
+  background: linear-gradient(135deg, rgba(8, 102, 232, 0.1), rgba(56, 189, 248, 0.12)) !important;
+  border: 1px solid rgba(8, 102, 232, 0.2) !important;
+  border-radius: 18px !important;
+  padding: 16px !important;
+  display: flex !important;
+  align-items: center !important;
+  gap: 14px !important;
+}
+
+.staff-view-avatar {
+  width: 72px !important;
+  height: 72px !important;
+  border-radius: 50% !important;
+  border: 3px solid #ffffff !important;
+  box-shadow: 0 8px 20px rgba(8, 102, 232, 0.24) !important;
+  overflow: hidden !important;
+  flex-shrink: 0 !important;
+}
+
+.staff-view-title-block {
+  min-width: 0 !important;
+  display: grid !important;
+  gap: 6px !important;
+}
+
+.staff-view-title-block h3 {
+  margin: 0 !important;
+  font-size: 18px !important;
+  font-weight: 800 !important;
+  color: var(--anv-text) !important;
+}
+
+.staff-badge-row {
+  display: flex !important;
+  flex-wrap: wrap !important;
+  align-items: center !important;
+  gap: 6px !important;
+}
+
+.staff-info-grid {
+  display: grid !important;
+  grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  gap: 10px !important;
+}
+
+.staff-info-grid .info-item {
+  background: var(--anv-bg) !important;
+  border: 1px solid var(--anv-border) !important;
+  border-radius: 14px !important;
+  padding: 11px 13px !important;
+  min-width: 0 !important;
+  display: grid !important;
+  gap: 5px !important;
+}
+
+.staff-info-grid .info-item.full-width {
+  grid-column: 1 / -1 !important;
+}
+
+.staff-info-grid .info-label {
+  font-size: 10.5px !important;
+  font-weight: 800 !important;
+  text-transform: uppercase !important;
+  letter-spacing: 0.05em !important;
+  color: var(--anv-text-muted) !important;
+}
+
+.staff-info-grid .info-value {
+  display: flex !important;
+  align-items: center !important;
+  gap: 7px !important;
+  font-size: 13px !important;
+  font-weight: 700 !important;
+  color: var(--anv-text) !important;
+  word-break: break-word !important;
+  overflow-wrap: anywhere !important;
+}
+
+.staff-view-modal .modal-footer {
+  margin-top: 16px !important;
+  padding-top: 14px !important;
+  border-top: 1px solid var(--anv-border) !important;
+  display: flex !important;
+  flex-wrap: wrap !important;
+  justify-content: flex-end !important;
+  gap: 8px !important;
+}
+
+@media (max-width: 767px) {
+  .modal-backdrop {
+    padding: 12px !important;
+  }
+
+  .staff-view-modal {
+    padding: 15px !important;
+    border-radius: 20px !important;
+  }
+
+  .staff-view-header {
+    flex-direction: column !important;
+    text-align: center !important;
+    padding: 16px 14px !important;
+    gap: 10px !important;
+  }
+
+  .staff-view-title-block {
+    justify-items: center !important;
+  }
+
+  .staff-badge-row {
+    justify-content: center !important;
+  }
+
+  .staff-info-grid {
+    grid-template-columns: minmax(0, 1fr) !important;
+  }
+
+  .staff-view-modal .modal-footer {
+    display: grid !important;
+    grid-template-columns: 1fr !important;
+    gap: 8px !important;
+  }
+
+  .staff-view-modal .modal-footer .btn {
+    width: 100% !important;
+    justify-content: center !important;
+  }
+}
