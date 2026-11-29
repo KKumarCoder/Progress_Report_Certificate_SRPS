@@ -2650,3 +2650,27 @@ body {
     z-index: 120 !important;
   }
 }
+
+/* ==========================================================================
+   10-Second Auto-Rotating Brand Logo (ANVAYROBO <-> SHREE RAM PUBLIC SCHOOL)
+   ========================================================================== */
+@keyframes anvBrandSwap {
+  0% {
+    opacity: 0;
+    transform: scale(0.92) translateY(3px);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+  }
+}
+
+.anv-brand-swap {
+  animation: anvBrandSwap 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.anv-school-logo-img {
+  background: #ffffff !important;
+  object-fit: contain !important;
+  padding: 2px;
+}

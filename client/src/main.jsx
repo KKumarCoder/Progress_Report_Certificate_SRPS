@@ -612,6 +612,13 @@ function App() {
       clearInterval(timer);
     };
   }, [user, page]);
+  const [brandMode, setBrandMode] = useState("anvay");
+  useEffect(() => {
+    const timer = setInterval(() => {
+      setBrandMode((m) => (m === "anvay" ? "school" : "anvay"));
+    }, 10000);
+    return () => clearInterval(timer);
+  }, []);
   useEffect(() => {
     const expireSession = () => {
       setUser(null);
@@ -697,22 +704,37 @@ function App() {
     <div className={`app-shell ${theme === "dark" ? "dark-theme" : ""} ${collapsed ? "sidebar-collapsed" : ""}`}>
       <aside className={`sidebar ${sidebar ? "shown" : ""} ${collapsed ? "collapsed" : ""}`}>
         <div className="sidebar-brand-header">
-          <a className="brand" onClick={() => navigate("dashboard")} title="ANVAYROBO ERP">
-            <div className="brand-logo-frame">
+          <a
+            className="brand"
+            onClick={() => navigate("dashboard")}
+            title={brandMode === "anvay" ? "ANVAYROBO ERP" : "SHREE RAM PUBLIC SCHOOL"}
+          >
+            <div key={brandMode} className="brand-logo-frame anv-brand-swap">
               <img
-                className="primary-company-logo"
-                src="/anvayrobo-logo.jpeg"
-                alt="ANVAYROBO"
+                className={`primary-company-logo ${brandMode === "school" ? "anv-school-logo-img" : ""}`}
+                src={brandMode === "anvay" ? "/anvayrobo-logo.jpeg" : "/srps-crest-logo.jpg"}
+                alt={brandMode === "anvay" ? "ANVAYROBO" : "SHREE RAM PUBLIC SCHOOL"}
                 width="56"
                 height="56"
               />
             </div>
-            <span className="primary-company-name">
-              <span className="brand-wordmark">
-                <span className="brand-anvay">ANVAY</span>
-                <span className="brand-robo">ROBO</span>
-              </span>
-              <span className="brand-sub">AI • ROBOTICS • STEM • AUTOMATION</span>
+            <span key={`name-${brandMode}`} className="primary-company-name anv-brand-swap">
+              {brandMode === "anvay" ? (
+                <>
+                  <span className="brand-wordmark">
+                    <span className="brand-anvay">ANVAY</span>
+                    <span className="brand-robo">ROBO</span>
+                  </span>
+                  <span className="brand-sub">AI • ROBOTICS • STEM • AUTOMATION</span>
+                </>
+              ) : (
+                <>
+                  <span className="brand-wordmark">
+                    <span className="brand-anvay">SHREE RAM</span>
+                  </span>
+                  <span className="brand-sub">PUBLIC SCHOOL · SINCE 2012</span>
+                </>
+              )}
             </span>
           </a>
           <button
@@ -874,9 +896,18 @@ function App() {
             >
               <Menu size={19} />
             </button>
-            <div className="anv-mobile-brand-mini" onClick={() => navigate("dashboard")}>
-              <img src="/anvayrobo-logo.jpeg" alt="ANVAYROBO" />
-              <span>ANVAYROBO</span>
+            <div
+              key={brandMode}
+              className="anv-mobile-brand-mini anv-brand-swap"
+              onClick={() => navigate("dashboard")}
+              title={brandMode === "anvay" ? "ANVAYROBO" : "SHREE RAM PUBLIC SCHOOL"}
+            >
+              <img
+                className={brandMode === "school" ? "anv-school-logo-img" : ""}
+                src={brandMode === "anvay" ? "/anvayrobo-logo.jpeg" : "/srps-crest-logo.jpg"}
+                alt={brandMode === "anvay" ? "ANVAYROBO" : "SHREE RAM PUBLIC SCHOOL"}
+              />
+              <span>{brandMode === "anvay" ? "ANVAYROBO" : "SHREE RAM PUBLIC SCHOOL"}</span>
             </div>
             <span>Workspace</span>
             <ChevronRight size={14} />
