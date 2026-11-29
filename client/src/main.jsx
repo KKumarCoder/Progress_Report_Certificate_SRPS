@@ -2977,7 +2977,23 @@ function StudentModal({ student, user, close, reload, toast }) {
           {(user.role === "admin" || hasStudentAction(user, student._id ? "studentEdit" : "studentCreate")) && (
             <Field label="Student photo · PNG / JPG">
               <div className="student-photo-upload">
-                {data.photo && <img src={data.photo} alt={`${data.name || "Student"} current photo`} />}
+                <button
+                  type="button"
+                  className="anv-photo-cam-box"
+                  disabled={photoBusy}
+                  onClick={() => openCamera(facingMode)}
+                  title="Tap to take photo with camera"
+                  aria-label="Take student photo with camera"
+                >
+                  {data.photo ? (
+                    <img src={data.photo} alt={`${data.name || "Student"} current photo`} />
+                  ) : (
+                    <span className="anv-photo-empty-bg" />
+                  )}
+                  <span className="anv-photo-cam-overlay">
+                    <Camera size={22} />
+                  </span>
+                </button>
                 <div className="anv-photo-actions">
                   <label className="btn anv-photo-btn">
                     <Upload size={15} />
@@ -2990,15 +3006,6 @@ function StudentModal({ student, user, close, reload, toast }) {
                       style={{ display: "none" }}
                     />
                   </label>
-                  <button
-                    type="button"
-                    className="btn anv-photo-btn camera-btn"
-                    disabled={photoBusy}
-                    onClick={() => openCamera(facingMode)}
-                  >
-                    <Camera size={15} />
-                    <span>Take Pic</span>
-                  </button>
                   <input
                     ref={cameraFallbackRef}
                     type="file"
