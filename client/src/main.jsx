@@ -57,6 +57,7 @@ import {
   List,
   Clock,
   Clock3,
+  Camera,
   ArrowUpDown,
   Mail,
   CheckCheck,
@@ -2787,7 +2788,25 @@ function StudentModal({ student, user, close, reload, toast }) {
     ...student,
   }),
     [busy, setBusy] = useState(false),
-    [photoBusy, setPhotoBusy] = useState(false);
+    [photoBusy, setPhotoBusy] = useState(false),
+    [cameraOpen, setCameraOpen] = useState(false),
+    [facingMode, setFacingMode] = useState("environment");
+  const videoRef = useRef(null),
+    streamRef = useRef(null),
+    cameraFallbackRef = useRef(null);
+  const stopCamera = () => {
+    if (streamRef.current) {
+      streamRef.current.getTracks().forEach((t) => t.stop());
+      streamRef.current = null;
+    }
+    setCameraOpen(false);
+  };
+  useEffect(() => () => stopCamera(), []);
+  useEffect(() => {
+    if (cameraOpen && videoRef.current && streamRef.current) {
+      videoRef.current.srcObject = streamRef.current;
+    }
+  }, [cameraOpen]);
   const set = (k, v) => setData((prev) => ({ ...prev, [k]: v }));
   async function save(e) {
     e.preventDefault();
@@ -2806,8 +2825,7 @@ function StudentModal({ student, user, close, reload, toast }) {
       setBusy(false);
     }
   }
-  async function photo(e) {
-    const file = e.target.files[0];
+  async function uploadPhotoFile(file) {
     if (!file) return;
     setPhotoBusy(true);
     try {
@@ -2822,6 +2840,45 @@ function StudentModal({ student, user, close, reload, toast }) {
       toast(e.message, true);
     } finally {
       setPhotoBusy(false);
+    }
+  }
+  async function photo(e) {
+    const file = e.target.files[0];
+    e.target.value = "";
+    await uploadPhotoFile(file);
+  }
+  async function openCamera(mode = facingMode) {
+    if (!navigator.mediaDevices?.getUserMedia) {
+      cameraFallbackRef.current?.click();
+      return;
+    }
+    try {
+      if (streamRef.current) {
+        streamRef.current.getTracks().forEach((t) => t.stop());
+      }
+      const stream = await navigator.mediaDevices.getUserMedia({
+        video: { facingMode: mode },
+        audio: false,
+      });
+      streamRef.current = stream;
+      setFacingMode(mode);
+      setCameraOpen(true);
+    } catch {
+      cameraFallbackRef.current?.click();
+    }
+  }
+  async function captureFromCamera() {
+    const video = videoRef.current;
+    if (!video || !video.videoWidth) return;
+    const canvas = document.createElement("canvas");
+    canvas.width = video.videoWidth;
+    canvas.height = video.videoHeight;
+    canvas.getContext("2d").drawImage(video, 0, 0);
+    stopCamera();
+    const blob = await new Promise((resolve) => canvas.toBlob(resolve, "image/jpeg", 0.92));
+    if (blob) {
+      const file = new File([blob], `student-${Date.now()}.jpg`, { type: "image/jpeg" });
+      await uploadPhotoFile(file);
     }
   }
   return (
@@ -2921,12 +2978,37 @@ function StudentModal({ student, user, close, reload, toast }) {
             <Field label="Student photo · PNG / JPG">
               <div className="student-photo-upload">
                 {data.photo && <img src={data.photo} alt={`${data.name || "Student"} current photo`} />}
-                <input
-                  type="file"
-                  accept="image/png,image/jpeg,image/webp"
-                  disabled={photoBusy}
-                  onChange={photo}
-                />
+                <div className="anv-photo-actions">
+                  <label className="btn anv-photo-btn">
+                    <Upload size={15} />
+                    <span>Upload Photo</span>
+                    <input
+                      type="file"
+                      accept="image/png,image/jpeg,image/webp"
+                      disabled={photoBusy}
+                      onChange={photo}
+                      style={{ display: "none" }}
+                    />
+                  </label>
+                  <button
+                    type="button"
+                    className="btn anv-photo-btn camera-btn"
+                    disabled={photoBusy}
+                    onClick={() => openCamera(facingMode)}
+                  >
+                    <Camera size={15} />
+                    <span>Take Pic</span>
+                  </button>
+                  <input
+                    ref={cameraFallbackRef}
+                    type="file"
+                    accept="image/*"
+                    capture="environment"
+                    disabled={photoBusy}
+                    onChange={photo}
+                    style={{ display: "none" }}
+                  />
+                </div>
                 {photoBusy && <small style={{ color: "var(--anv-primary)", fontWeight: 600 }}>Uploading photo…</small>}
               </div>
             </Field>
@@ -2941,6 +3023,33 @@ function StudentModal({ student, user, close, reload, toast }) {
           </button>
         </div>
       </form>
+      {cameraOpen && (
+        <div className="modal-backdrop anv-camera-backdrop">
+          <div className="modal anv-camera-modal">
+            <div className="modal-head">
+              <h2>Take Student Photo</h2>
+              <button type="button" className="icon-button" onClick={stopCamera}>
+                <X />
+              </button>
+            </div>
+            <div className="anv-camera-preview">
+              <video ref={videoRef} autoPlay playsInline muted />
+            </div>
+            <div className="modal-footer anv-camera-footer">
+              <button
+                type="button"
+                className="btn"
+                onClick={() => openCamera(facingMode === "environment" ? "user" : "environment")}
+              >
+                <RefreshCw size={16} /> Flip Camera
+              </button>
+              <button type="button" className="btn primary" onClick={captureFromCamera}>
+                <Camera size={16} /> Capture &amp; Upload
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

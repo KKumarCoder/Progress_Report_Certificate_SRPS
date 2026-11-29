@@ -2873,3 +2873,65 @@ body {
     justify-content: center !important;
   }
 }
+
+/* ==========================================================================
+   Student Photo Upload & Live Camera Capture Modal
+   ========================================================================== */
+.anv-photo-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+
+.anv-photo-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 13px !important;
+  border-radius: 11px !important;
+  font-size: 12.5px !important;
+  font-weight: 700 !important;
+  cursor: pointer;
+}
+
+.anv-photo-btn.camera-btn {
+  background: linear-gradient(135deg, #0866e8, #2b95ff) !important;
+  color: #ffffff !important;
+  border: 0 !important;
+  box-shadow: 0 6px 16px rgba(8, 102, 232, 0.25);
+}
+
+.anv-camera-backdrop {
+  z-index: 150 !important;
+}
+
+.anv-camera-modal {
+  width: min(460px, calc(100vw - 24px)) !important;
+  padding: 16px !important;
+  border-radius: 20px !important;
+}
+
+.anv-camera-preview {
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  background: #0f172a;
+  border-radius: 14px;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-bottom: 14px;
+}
+
+.anv-camera-preview video {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.anv-camera-footer {
+  display: flex;
+  gap: 8px;
+  justify-content: flex-end;
+}
