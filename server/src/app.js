@@ -1500,6 +1500,10 @@ app.post(
       await User.findByIdAndUpdate(req.user._id, {
         signature: url,
       });
+    } else if (kind === "photo" && req.body?.studentId) {
+      await Student.findByIdAndUpdate(String(req.body.studentId), {
+        photo: url,
+      });
     }
     await audit(req, "upload-" + kind, mediaId);
     res.json({ url });

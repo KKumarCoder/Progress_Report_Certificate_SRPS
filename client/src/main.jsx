@@ -2657,8 +2657,9 @@ function StudentModal({ student, user, close, reload, toast }) {
     email: "",
     ...student,
   }),
-    [busy, setBusy] = useState(false);
-  const set = (k, v) => setData({ ...data, [k]: v });
+    [busy, setBusy] = useState(false),
+    [photoBusy, setPhotoBusy] = useState(false);
+  const set = (k, v) => setData((prev) => ({ ...prev, [k]: v }));
   async function save(e) {
     e.preventDefault();
     setBusy(true);
@@ -2679,16 +2680,19 @@ function StudentModal({ student, user, close, reload, toast }) {
   async function photo(e) {
     const file = e.target.files[0];
     if (!file) return;
+    setPhotoBusy(true);
     try {
       const f = new FormData();
       f.append("file", file);
       if (student._id) f.append("studentId", student._id);
-      set(
-        "photo",
-        (await api("/upload/photo", { method: "POST", body: f })).url,
-      );
+      const res = await api("/upload/photo", { method: "POST", body: f });
+      set("photo", res.url);
+      if (student._id) await reload();
+      toast("Student photo uploaded");
     } catch (e) {
       toast(e.message, true);
+    } finally {
+      setPhotoBusy(false);
     }
   }
   return (
@@ -2791,8 +2795,10 @@ function StudentModal({ student, user, close, reload, toast }) {
                 <input
                   type="file"
                   accept="image/png,image/jpeg,image/webp"
+                  disabled={photoBusy}
                   onChange={photo}
                 />
+                {photoBusy && <small style={{ color: "var(--anv-primary)", fontWeight: 600 }}>Uploading photo…</small>}
               </div>
             </Field>
           )}
@@ -2801,8 +2807,8 @@ function StudentModal({ student, user, close, reload, toast }) {
           <button type="button" className="btn" onClick={close}>
             Cancel
           </button>
-          <button className="btn primary" disabled={busy}>
-            {busy ? "Saving…" : "Save student"}
+          <button className="btn primary" disabled={busy || photoBusy}>
+            {photoBusy ? "Uploading photo…" : busy ? "Saving…" : "Save student"}
           </button>
         </div>
       </form>
