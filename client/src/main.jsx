@@ -422,6 +422,38 @@ function WhatsAppIcon({ size = 20 }) {
     </svg>
   );
 }
+const PAGE_TO_PATH = {
+  dashboard: "/dashboard",
+  analytics: "/analytics",
+  students: "/students",
+  masters: "/academic-masters",
+  studio: "/report-studio",
+  review: "/report-review",
+  bulk: "/bulk-print",
+  import: "/excel-import",
+  users: "/users",
+  audit: "/activity-log",
+  drive: "/report-drive",
+  settings: "/settings",
+};
+const PATH_TO_PAGE = Object.fromEntries(
+  Object.entries(PAGE_TO_PATH).map(([k, v]) => [v, k]),
+);
+function getPageFromPath(pathname = typeof window !== "undefined" ? window.location.pathname : "/") {
+  const clean = String(pathname || "/").replace(/\/+$/, "") || "/";
+  const withoutRole = clean.replace(/^\/(admin|principal|teacher)(?=\/|$)/i, "") || "/";
+  if (withoutRole.startsWith("/report-studio/")) return "studio";
+  return PATH_TO_PAGE[withoutRole] || null;
+}
+function getPathForPage(id, role, student) {
+  const base = PAGE_TO_PATH[id] || "/dashboard";
+  const prefix = role ? `/${role}` : "";
+  if (id === "studio" && student?.admissionNo) {
+    return `${prefix}/report-studio/${encodeURIComponent(student.admissionNo)}`;
+  }
+  return `${prefix}${base}`;
+}
+
 function App() {
   const [themeMode, setThemeMode] = useState(() => {
     try {
@@ -442,7 +474,7 @@ function App() {
   const [editingProfile, setEditingProfile] = useState(false);
   const [user, setUser] = useState(null),
     [checking, setChecking] = useState(true),
-    [page, setPage] = useState("dashboard"),
+    [page, setPage] = useState(() => getPageFromPath() || "dashboard"),
     [students, setStudents] = useState([]),
     [config, setConfig] = useState(DEFAULT_CONFIG),
     [masters, setMasters] = useState(null),
@@ -523,10 +555,21 @@ function App() {
       return cur === "dark" ? "light" : "dark";
     });
   };
+  const syncUrl = (id, targetUser = user, targetStudent = selected, replace = false) => {
+    if (typeof window === "undefined") return;
+    if (window.location.pathname.startsWith("/verify/") || window.location.hash.startsWith("#reset-password=")) return;
+    const nextPath = targetUser ? getPathForPage(id, targetUser.role, targetStudent) : "/login";
+    if (window.location.pathname !== nextPath) {
+      const state = { page: id, studentId: targetStudent?._id || null };
+      if (replace) window.history.replaceState(state, "", nextPath);
+      else window.history.pushState(state, "", nextPath);
+    }
+  };
   const navigate = (id) => {
     if (reportDirty && !confirm("Discard unsaved report changes?")) return;
     setReportDirty(false);
     setPage(id);
+    syncUrl(id, user, id === "studio" ? selected : null, false);
     if (id !== "students" && id !== "masters") {
       setStudentsMenuOpen(false);
     }
@@ -563,6 +606,7 @@ function App() {
     api("/auth/me")
       .then((currentUser) => {
         setUser(currentUser);
+        const requested = getPageFromPath();
         const firstPage = [
           "dashboard",
           "students",
@@ -572,11 +616,36 @@ function App() {
           "settings",
           "audit",
         ].find((id) => canOpenPage(currentUser, id));
-        setPage(firstPage || "dashboard");
+        const target = requested && canOpenPage(currentUser, requested)
+          ? requested
+          : (firstPage || "dashboard");
+        setPage(target);
+        syncUrl(target, currentUser, null, true);
       })
-      .catch(() => { })
+      .catch(() => {
+        syncUrl("login", null, null, true);
+      })
       .finally(() => setChecking(false));
   }, []);
+  useEffect(() => {
+    const onPopState = (e) => {
+      if (!user) return;
+      const fromState = e.state?.page;
+      const fromPath = getPageFromPath();
+      const target = fromState || fromPath || "dashboard";
+      if (canOpenPage(user, target)) {
+        setReportDirty(false);
+        setPage(target);
+        if (target === "studio" && e.state?.studentId) {
+          const found = students.find((s) => s._id === e.state.studentId);
+          if (found) setSelected(found);
+        }
+      }
+      if (window.innerWidth <= 768) setSidebar(false);
+    };
+    window.addEventListener("popstate", onPopState);
+    return () => window.removeEventListener("popstate", onPopState);
+  }, [user, students]);
   async function load(forUser = user) {
     const [s, c, m] = await Promise.all([
       !forUser || hasModule(forUser, "students") ? api("/students") : Promise.resolve([]),
@@ -584,6 +653,14 @@ function App() {
       api("/masters").catch(() => null),
     ]);
     setStudents(s);
+    const studioMatch = typeof window !== "undefined"
+      ? window.location.pathname.match(/\/report-studio\/([^/]+)$/i)
+      : null;
+    if (studioMatch && Array.isArray(s)) {
+      const adm = decodeURIComponent(studioMatch[1]);
+      const found = s.find((st) => String(st.admissionNo) === adm);
+      if (found) setSelected(found);
+    }
     setConfig(c);
     if (m) handleUpdateMasters(m);
   }
@@ -625,6 +702,7 @@ function App() {
       setStudents([]);
       setSelected(null);
       setPage("dashboard");
+      syncUrl("login", null, null, true);
     };
     const handleUserUpdate = () => {
       api("/auth/me").then(setUser).catch(() => { });
@@ -653,11 +731,13 @@ function App() {
   const open = (s) => {
     setSelected(s);
     setPage("studio");
+    syncUrl("studio", user, s, false);
   };
   async function logout() {
     await api("/auth/logout", { method: "POST" });
     setUser(null);
     setSelected(null);
+    syncUrl("login", null, null, true);
   }
   const verifyMatch = window.location.pathname.match(
     /^\/verify\/([a-f0-9]{24})\/(\d{4}-\d{2})\/([a-f0-9]{16})/i,
@@ -678,7 +758,25 @@ function App() {
       </div>
     );
   if (location.hash.startsWith("#reset-password=") || !user)
-    return <Login onLogin={setUser} toast={toast} />;
+    return (
+      <Login
+        onLogin={(loggedInUser) => {
+          setUser(loggedInUser);
+          const firstPage = [
+            "dashboard",
+            "students",
+            "studio",
+            "review",
+            "bulk",
+            "settings",
+            "audit",
+          ].find((id) => canOpenPage(loggedInUser, id)) || "dashboard";
+          setPage(firstPage);
+          syncUrl(firstPage, loggedInUser, null, true);
+        }}
+        toast={toast}
+      />
+    );
   const nav = [
     ["dashboard", "Overview", LayoutDashboard, "blue"],
     ["analytics", "Class Analytics", BarChart3, "teal"],
