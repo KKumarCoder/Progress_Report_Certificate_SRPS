@@ -94,6 +94,9 @@ export default function CbseReportStudio({
   const [pickerQuery, setPickerQuery] = useState("");
   const pickerRef = useRef(null);
   const previewRef = useRef(null);
+  const canvasRef = useRef(null);
+  const [previewScale, setPreviewScale] = useState(1);
+  const [sheetHeight, setSheetHeight] = useState(0);
 
   useEffect(() => {
     onDirty?.(dirty);
@@ -159,6 +162,25 @@ export default function CbseReportStudio({
       active = false;
     };
   }, [verificationUrl]);
+
+  useEffect(() => {
+    const updateScale = () => {
+      if (!canvasRef.current || !previewRef.current) return;
+      const cs = getComputedStyle(canvasRef.current);
+      const pad = (parseFloat(cs.paddingLeft) || 0) + (parseFloat(cs.paddingRight) || 0);
+      const avail = canvasRef.current.clientWidth - pad;
+      const targetW = 780;
+      const nextScale = avail > 0 && avail < targetW ? avail / targetW : 1;
+      setPreviewScale(nextScale);
+      setSheetHeight(previewRef.current.offsetHeight || 0);
+    };
+    updateScale();
+    if (typeof ResizeObserver === "undefined") return;
+    const ro = new ResizeObserver(updateScale);
+    if (canvasRef.current) ro.observe(canvasRef.current);
+    if (previewRef.current) ro.observe(previewRef.current);
+    return () => ro.disconnect();
+  }, [loaded, student?._id]);
 
   if (!student) {
     return (
@@ -256,6 +278,19 @@ export default function CbseReportStudio({
         scale: 2,
         useCORS: true,
         backgroundColor: "#ffffff",
+        onclone: (doc) => {
+          const sheet = doc.querySelector(".anv-cbse-sheet");
+          if (sheet) {
+            sheet.style.transform = "none";
+            sheet.style.width = "780px";
+          }
+          const stage = doc.querySelector(".anv-cbse-scale-stage");
+          if (stage) {
+            stage.style.width = "780px";
+            stage.style.height = "auto";
+            stage.style.overflow = "visible";
+          }
+        },
       });
       const pdf = new jsPDF({ unit: "mm", format: "a4" });
       const pdfW = 210;
@@ -629,8 +664,34 @@ export default function CbseReportStudio({
             </div>
           </div>
 
-          <div className="preview-canvas">
-            <div ref={previewRef} className="anv-cbse-sheet">
+          <div className="preview-canvas" ref={canvasRef}>
+            <div
+              className="anv-cbse-scale-stage"
+              style={
+                previewScale < 1
+                  ? {
+                      width: `${Math.round(780 * previewScale)}px`,
+                      height: sheetHeight ? `${Math.ceil(sheetHeight * previewScale)}px` : "auto",
+                      margin: "0 auto",
+                      overflow: "hidden",
+                    }
+                  : undefined
+              }
+            >
+              <div
+                ref={previewRef}
+                className="anv-cbse-sheet"
+                style={
+                  previewScale < 1
+                    ? {
+                        width: "780px",
+                        minWidth: "780px",
+                        transform: `scale(${previewScale})`,
+                        transformOrigin: "top left",
+                      }
+                    : undefined
+                }
+              >
               <div className="anv-cbse-inner-frame">
                 {/* Subtle Center Watermark: Flame + Open Book */}
                 <div className="anv-cbse-watermark" aria-hidden="true">
@@ -893,6 +954,7 @@ export default function CbseReportStudio({
                   </div>
                 </div>
               </div>
+            </div>
             </div>
           </div>
         </section>
