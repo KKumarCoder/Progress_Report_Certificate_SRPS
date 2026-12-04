@@ -610,17 +610,40 @@ export default function CbseReportStudio({
 
           <div className="preview-canvas">
             <div ref={previewRef} className="anv-cbse-sheet">
-              <div className="anv-cbse-head">
-                <img src="/srps-crest-logo.jpg" alt="School Crest" className="anv-cbse-crest" />
-                <div>
-                  <h2>SHREE RAM PUBLIC SCHOOL</h2>
-                  <p>PROGRESS REPORT CARD (CBSE PATTERN)</p>
-                  <small>Academic Session: {session} · Affiliation Pattern: CBSE</small>
+              <div className="anv-cbse-inner-frame">
+                {/* Center Watermark: School Flame / Diya + Open Book */}
+                <div className="anv-cbse-watermark" aria-hidden="true">
+                  <svg viewBox="0 0 260 260" fill="none" xmlns="http://www.w3.org/2000/svg">
+                    <circle cx="130" cy="126" r="102" fill="#f59e0b" fillOpacity="0.24" stroke="#0f3d56" strokeWidth="3" strokeOpacity="0.35" />
+                    {/* Three flame / diya-style rays */}
+                    <path d="M130 34C116 62 110 88 122 116C128 100 135 84 130 34Z" fill="#0f3d56" fillOpacity="0.32" />
+                    <path d="M148 48C130 78 126 106 136 128C146 112 154 88 148 48Z" fill="#0f3d56" fillOpacity="0.4" />
+                    <path d="M164 78C148 96 144 116 148 132C160 120 168 102 164 78Z" fill="#0f3d56" fillOpacity="0.32" />
+                    <path d="M98 74C92 98 98 118 112 132C112 112 108 92 98 74Z" fill="#0f3d56" fillOpacity="0.28" />
+                    {/* Open Book */}
+                    <path d="M56 142C78 134 106 136 130 148C154 136 182 134 204 142V186C182 178 154 180 130 192C106 180 78 178 56 186V142Z" fill="#0f3d56" fillOpacity="0.22" stroke="#0f3d56" strokeWidth="3" strokeOpacity="0.45" />
+                    <path d="M130 148V192" stroke="#0f3d56" strokeWidth="3" strokeOpacity="0.5" />
+                    <path d="M68 154C86 148 106 150 122 158M68 166C86 160 106 162 122 170" stroke="#0f3d56" strokeWidth="2" strokeOpacity="0.35" />
+                    <path d="M192 154C174 148 154 150 138 158M192 166C174 160 154 162 138 170" stroke="#0f3d56" strokeWidth="2" strokeOpacity="0.35" />
+                  </svg>
                 </div>
-                {student.photo && (
-                  <img src={student.photo} alt={student.name} className="anv-cbse-photo" />
-                )}
-              </div>
+
+                <div className="anv-cbse-head">
+                  <img src="/srps-crest-logo.jpg" alt="School Crest" className="anv-cbse-crest" />
+                  <div className="anv-cbse-head-center">
+                    <span className="anv-cbse-aff-tag">AFFILIATED TO C.B.S.E. PATTERN · ESTD. 2012</span>
+                    <h2>SHREE RAM PUBLIC SCHOOL</h2>
+                    <p>ANNUAL PROGRESS REPORT CARD</p>
+                    <small>Academic Session: {session}</small>
+                  </div>
+                  <div className="anv-cbse-passport-box">
+                    {student.photo ? (
+                      <img src={student.photo} alt={student.name} />
+                    ) : (
+                      <span>PASSPORT<br />PHOTO</span>
+                    )}
+                  </div>
+                </div>
 
               <div className="anv-cbse-student-grid">
                 <div><span>Student Name:</span> <b>{student.name}</b></div>
@@ -686,24 +709,31 @@ export default function CbseReportStudio({
               </table>
 
               <div className="anv-cbse-bottom-grid">
-                <table className="anv-cbse-table">
-                  <thead>
-                    <tr>
-                      <th>Co-Scholastic Areas</th>
-                      <th>Term I</th>
-                      <th>Term II</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {CBSE_CO_AREAS.map((area) => (
-                      <tr key={area}>
-                        <td className="subj-col">{area}</td>
-                        <td>{report.co?.term1?.[area] || "—"}</td>
-                        <td>{report.co?.term2?.[area] || "—"}</td>
+                <div className="anv-cbse-left-col">
+                  <table className="anv-cbse-table">
+                    <thead>
+                      <tr>
+                        <th>Co-Scholastic Areas</th>
+                        <th>Term I</th>
+                        <th>Term II</th>
                       </tr>
-                    ))}
-                  </tbody>
-                </table>
+                    </thead>
+                    <tbody>
+                      {CBSE_CO_AREAS.map((area) => (
+                        <tr key={area}>
+                          <td className="subj-col">{area}</td>
+                          <td>{report.co?.term1?.[area] || "—"}</td>
+                          <td>{report.co?.term2?.[area] || "—"}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+
+                  <div className="anv-cbse-congrats-box">
+                    <div className="anv-cbse-congrats-title">Congratulations!</div>
+                    <p>Keep shining, learning, and striving for excellence.</p>
+                  </div>
+                </div>
 
                 <table className="anv-cbse-table">
                   <thead>
@@ -750,6 +780,7 @@ export default function CbseReportStudio({
                 <div>
                   <span>Parent / Guardian</span>
                 </div>
+              </div>
               </div>
             </div>
           </div>
