@@ -617,6 +617,7 @@ function App() {
           "dashboard",
           "students",
           "studio",
+          "cbse_studio",
           "review",
           "bulk",
           "settings",
@@ -642,7 +643,7 @@ function App() {
       if (canOpenPage(user, target)) {
         setReportDirty(false);
         setPage(target);
-        if (target === "studio" && e.state?.studentId) {
+        if ((target === "studio" || target === "cbse_studio") && e.state?.studentId) {
           const found = students.find((s) => s._id === e.state.studentId);
           if (found) setSelected(found);
         }
@@ -726,23 +727,34 @@ function App() {
         "dashboard",
         "students",
         "studio",
+        "cbse_studio",
         "review",
         "bulk",
         "settings",
         "audit",
       ].find((id) => canOpenPage(user, id));
-      setPage(firstPage || "dashboard");
+      const fallback = firstPage || "dashboard";
+      setPage(fallback);
+      syncUrl(fallback, user, null, true);
     }
   }, [user, page]);
-  const open = (s) => {
-    setSelected(s);
-    setPage("studio");
-    syncUrl("studio", user, s, false);
-  };
   const openCbse = (s) => {
     setSelected(s);
     setPage("cbse_studio");
     syncUrl("cbse_studio", user, s, false);
+  };
+  const open = (s) => {
+    if (hasModule(user, "studio")) {
+      setSelected(s);
+      setPage("studio");
+      syncUrl("studio", user, s, false);
+      return;
+    }
+    if (hasModule(user, "cbse_studio")) {
+      openCbse(s);
+      return;
+    }
+    toast("This module is not assigned to your account", true);
   };
   async function logout() {
     await api("/auth/logout", { method: "POST" });
