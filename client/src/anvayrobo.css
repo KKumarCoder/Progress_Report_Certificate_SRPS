@@ -3226,6 +3226,49 @@ body {
   font-weight: 700;
   font-size: 9.5px;
   line-height: 1.25;
+  border-color: rgba(255, 255, 255, 0.35);
+}
+
+.anv-cbse-scholastic-table thead th.th-core {
+  background: #13465f;
+  color: #ffffff;
+  border: 1px solid rgba(255, 255, 255, 0.45);
+}
+
+.anv-cbse-scholastic-table thead th.th-t1-main {
+  background: #1e5f7c;
+  color: #ffffff;
+  border: 1px solid rgba(255, 255, 255, 0.5);
+}
+
+.anv-cbse-scholastic-table thead th.th-t1-sub {
+  background: #dcebf3;
+  color: #13465f;
+  border: 1px solid #8fb1c4;
+}
+
+.anv-cbse-scholastic-table thead th.th-t1-leaf {
+  background: #eef6fa;
+  color: #13465f;
+  border: 1px solid #8fb1c4;
+}
+
+.anv-cbse-scholastic-table thead th.th-t2-main {
+  background: #8a5a19;
+  color: #ffffff;
+  border: 1px solid rgba(255, 255, 255, 0.5);
+}
+
+.anv-cbse-scholastic-table thead th.th-t2-sub {
+  background: #f6e9ce;
+  color: #6b440d;
+  border: 1px solid #c9a66b;
+}
+
+.anv-cbse-scholastic-table thead th.th-t2-leaf {
+  background: #fbf4e4;
+  color: #6b440d;
+  border: 1px solid #c9a66b;
 }
 
 .anv-cbse-table td.subj-col {

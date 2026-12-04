@@ -672,28 +672,28 @@ export default function CbseReportStudio({
                 {/* Scholastic Report Table */}
                 <div className="anv-cbse-scholastic-wrap">
                   <div className="anv-cbse-section-banner">SCHOLASTIC REPORT</div>
-                  <table className="anv-cbse-table">
+                  <table className="anv-cbse-table anv-cbse-scholastic-table">
                     <thead>
                       <tr>
-                        <th rowSpan={3}>SUBJECT</th>
-                        <th colSpan={4}>TERM-I</th>
-                        <th colSpan={4}>TERM-II</th>
-                        <th rowSpan={3}>GRAND<br />TOTAL<br />{grandMax || 200}</th>
-                        <th rowSpan={3}>GRADE</th>
+                        <th rowSpan={3} className="th-core">SUBJECT</th>
+                        <th colSpan={4} className="th-t1-main">TERM-I</th>
+                        <th colSpan={4} className="th-t2-main">TERM-II</th>
+                        <th rowSpan={3} className="th-core">GRAND<br />TOTAL<br />{grandMax || 200}</th>
+                        <th rowSpan={3} className="th-core">GRADE</th>
                       </tr>
                       <tr>
-                        <th colSpan={3}>INTERNAL ASSESSMENT</th>
-                        <th rowSpan={2}>S.A-1<br />MM-80</th>
-                        <th colSpan={3}>INTERNAL ASSESSMENT</th>
-                        <th rowSpan={2}>S.A-2<br />MM-80</th>
+                        <th colSpan={3} className="th-t1-sub">INTERNAL ASSESSMENT</th>
+                        <th rowSpan={2} className="th-t1-sub">S.A-1<br />MM-80</th>
+                        <th colSpan={3} className="th-t2-sub">INTERNAL ASSESSMENT</th>
+                        <th rowSpan={2} className="th-t2-sub">S.A-2<br />MM-80</th>
                       </tr>
                       <tr>
-                        <th>P.T<br />10</th>
-                        <th>N.B<br />05</th>
-                        <th>S.E<br />05</th>
-                        <th>P.T<br />10</th>
-                        <th>N.B<br />05</th>
-                        <th>S.E<br />05</th>
+                        <th className="th-t1-leaf">P.T<br />10</th>
+                        <th className="th-t1-leaf">N.B<br />05</th>
+                        <th className="th-t1-leaf">S.E<br />05</th>
+                        <th className="th-t2-leaf">P.T<br />10</th>
+                        <th className="th-t2-leaf">N.B<br />05</th>
+                        <th className="th-t2-leaf">S.E<br />05</th>
                       </tr>
                     </thead>
                     <tbody>
