@@ -88,6 +88,8 @@ export default function CbseReportStudio({
   const [busy, setBusy] = useState(false);
   const [pdfBusy, setPdfBusy] = useState(false);
   const [loaded, setLoaded] = useState(false);
+  const [verificationUrl, setVerificationUrl] = useState("");
+  const [qrDataUrl, setQrDataUrl] = useState("");
   const [pickerOpen, setPickerOpen] = useState(false);
   const [pickerQuery, setPickerQuery] = useState("");
   const pickerRef = useRef(null);
@@ -127,6 +129,7 @@ export default function CbseReportStudio({
         ...res.report,
       });
       if (res.config) setConfig(res.config);
+      setVerificationUrl(res.verificationUrl || "");
       setDirty(false);
     } catch (e) {
       toast(e.message, true);
@@ -138,6 +141,24 @@ export default function CbseReportStudio({
   useEffect(() => {
     load();
   }, [student?._id, session]);
+
+  useEffect(() => {
+    let active = true;
+    if (!verificationUrl) {
+      setQrDataUrl("");
+      return;
+    }
+    import("qrcode")
+      .then((m) => m.default || m)
+      .then((QRCode) => QRCode.toDataURL(verificationUrl, { width: 160, margin: 1 }))
+      .then((url) => {
+        if (active) setQrDataUrl(url);
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, [verificationUrl]);
 
   if (!student) {
     return (
@@ -847,15 +868,24 @@ export default function CbseReportStudio({
                   </div>
                 </div>
 
-                {/* Signatures */}
+                {/* Signatures & Center Verification QR */}
                 <div className="anv-cbse-signs">
-                  <div>
+                  <div className="anv-cbse-sign-col">
                     {(report.teacherSignature || user?.signature) && (
                       <img src={report.teacherSignature || user.signature} alt="Teacher Signature" />
                     )}
                     <span>CLASS TEACHER</span>
                   </div>
-                  <div>
+
+                  {qrDataUrl && (
+                    <div className="anv-cbse-qr-box">
+                      <img src={qrDataUrl} alt="Report Verification QR" />
+                      <small>SCAN TO VERIFY</small>
+                      <em>SRPS-{student.admissionNo}</em>
+                    </div>
+                  )}
+
+                  <div className="anv-cbse-sign-col">
                     {config?.principalSignature && (
                       <img src={config.principalSignature} alt="Principal Signature" />
                     )}

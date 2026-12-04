@@ -23,7 +23,7 @@ export default function VerifyReport({ studentId, session, signature }) {
     setLoading(true);
     setError("");
 
-    fetch(`/api/public/verify/${studentId}/${session}/${signature}`)
+    fetch(`/api/public/verify/${studentId}/${session}/${signature}${window.location.search || ""}`)
       .then(async (res) => {
         const json = await res.json().catch(() => ({}));
         if (!res.ok) throw new Error(json.error || "Verification failed");

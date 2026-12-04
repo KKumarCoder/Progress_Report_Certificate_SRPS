@@ -534,12 +534,97 @@ app.get(
     const student = await Student.findById(studentId).lean();
     if (!student) throw fail(404, "Student record not found");
 
-    const report = await Report.findOne({
-      student: studentId,
-      session,
-      status: "published",
-    }).lean();
-    if (!report) throw fail(404, "Official published report not found");
+    const preferCbse = String(req.query.type || "").toLowerCase() === "cbse";
+    const report = preferCbse
+      ? null
+      : await Report.findOne({
+          student: studentId,
+          session,
+          status: "published",
+        }).lean();
+
+    if (!report) {
+      const cbse = await CbseReport.findOne({ student: studentId, session }).lean();
+      if (!cbse) throw fail(404, "Official published report not found");
+
+      const cfg = forClass(await config(), student);
+      const subjList = cfg?.subjects?.length
+        ? cfg.subjects.map((s) => s.name || s)
+        : ["ENGLISH", "HINDI", "MATHEMATICS", "SCIENCE", "SOCIAL SCIENCE", "COMPUTER", "SANSKRIT"];
+      const cbseGrade = (pct) => {
+        if (pct === null || Number.isNaN(pct)) return "—";
+        if (pct >= 91) return "A1";
+        if (pct >= 81) return "A2";
+        if (pct >= 71) return "B1";
+        if (pct >= 61) return "B2";
+        if (pct >= 51) return "C1";
+        if (pct >= 41) return "C2";
+        if (pct >= 33) return "D";
+        return "E";
+      };
+      const buildTerm = (termKey) => {
+        const tm = cbse.marks?.[termKey] || {};
+        return subjList.map((name) => {
+          const m = tm[name] || {};
+          const comps = ["pt", "nb", "se", "exam"];
+          let sum = 0;
+          let hasAny = false;
+          for (const k of comps) {
+            const raw = String(m[k] ?? "").trim().toUpperCase();
+            if (raw) {
+              hasAny = true;
+              const n = raw === "AB" ? 0 : Number(raw);
+              if (Number.isFinite(n)) sum += n;
+            }
+          }
+          const tot = hasAny ? Math.round(sum * 100) / 100 : null;
+          return { id: name, name, total: tot, grade: tot !== null ? cbseGrade(tot) : "—" };
+        });
+      };
+      const term1 = buildTerm("term1");
+      const term2 = buildTerm("term2");
+      let grandTotal = 0;
+      let grandMax = 0;
+      for (const row of [...term1, ...term2]) {
+        if (row.total !== null) {
+          grandTotal += row.total;
+          grandMax += 100;
+        }
+      }
+      const pct = grandMax > 0 ? Math.round((grandTotal / grandMax) * 1000) / 10 : null;
+      return res.json({
+        ok: true,
+        verified: true,
+        school: {
+          name: "Shree Ram Public School",
+          location: "Kanhra-Badhra (Charkhi Dadri), Haryana",
+          subtitle: "Affiliated to C.B.S.E. (532046) · Official CBSE Report Verification",
+        },
+        student: {
+          id: String(student._id),
+          name: student.name,
+          admissionNo: student.admissionNo,
+          rollNo: student.rollNo || "—",
+          className: student.className,
+          section: student.section,
+          house: student.house || "—",
+          dob: student.dob,
+          fatherName: student.fatherName || "—",
+          motherName: student.motherName || "—",
+          photo: student.photo || null,
+        },
+        session: cbse.session,
+        publishedAt: cbse.updatedAt || cbse.createdAt,
+        summary: {
+          total: grandTotal,
+          maximum: grandMax,
+          percentage: pct,
+          grade: cbseGrade(pct),
+          result: pct !== null && pct >= 33 ? "PASS" : "IN PROGRESS",
+        },
+        terms: { term1, term2 },
+      });
+    }
 
     const cfg = report.configSnapshot || forClass(await config(), student);
     const summary = calculate(report.marks, cfg);
@@ -2229,6 +2314,9 @@ app.get(
     const student = await Student.findById(req.params.studentId).lean();
     const cfg = forClass(await config(), student);
     const r = await CbseReport.findOne({ student: req.params.studentId, session }).lean();
+    const sig = verifySignature(String(req.params.studentId), session);
+    const proto = req.get("x-forwarded-proto") || req.protocol;
+    const verificationUrl = `${proto}://${req.get("host")}/verify/${req.params.studentId}/${session}/${sig}?type=cbse`;
     res.json({
       report: r || {
         marks: { term1: {}, term2: {} },
@@ -2240,6 +2328,7 @@ app.get(
         session,
       },
       config: cfg,
+      verificationUrl,
     });
   }),
 );
