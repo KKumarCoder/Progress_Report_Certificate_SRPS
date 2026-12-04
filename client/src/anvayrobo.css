@@ -2991,9 +2991,9 @@ body {
    ========================================================================== */
 .anv-cbse-sheet {
   width: 100%;
-  max-width: 794px;
+  max-width: 780px;
   margin: 0 auto;
-  padding: 18px;
+  padding: 26px;
   border-radius: 6px;
   background-color: #f4efe2;
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='26' height='26' viewBox='0 0 26 26'%3E%3Crect width='26' height='26' fill='%23f7f2e7' stroke='%23cbb182' stroke-width='0.8'/%3E%3Cpolygon points='13,2 24,13 13,24 2,13' fill='%239ab2bf' fill-opacity='0.38' stroke='%23c4a265' stroke-width='1'/%3E%3Cpolygon points='13,7 19,13 13,19 7,13' fill='%23e8d7b4' stroke='%2313465f' stroke-width='0.7'/%3E%3Ccircle cx='13' cy='13' r='1.8' fill='%2313465f' fill-opacity='0.7'/%3E%3C/svg%3E");
@@ -3005,8 +3005,8 @@ body {
 .anv-cbse-inner-frame {
   position: relative;
   background: #fcfaf4;
-  border: 1.5px solid #13465f;
-  padding: 14px 18px 16px;
+  border: none;
+  padding: 16px 20px 18px;
   display: grid;
   gap: 8px;
   overflow: hidden;
