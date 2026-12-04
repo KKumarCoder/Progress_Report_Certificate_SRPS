@@ -104,6 +104,37 @@ const reportSchema = new Schema(
 );
 reportSchema.index({ student: 1, session: 1 }, { unique: true });
 export const Report = model("Report", reportSchema);
+
+const cbseReportSchema = new Schema(
+  {
+    student: { type: Schema.Types.ObjectId, ref: "Student", required: true },
+    session: { type: String, required: true },
+    marks: {
+      type: Schema.Types.Mixed,
+      default: () => ({ term1: {}, term2: {} }),
+    },
+    co: {
+      type: Schema.Types.Mixed,
+      default: () => ({ term1: {}, term2: {} }),
+    },
+    attendance: {
+      type: Schema.Types.Mixed,
+      default: () => ({ present: "", total: "" }),
+    },
+    remarks: { type: String, default: "" },
+    promotedTo: { type: String, default: "" },
+    status: {
+      type: String,
+      enum: ["draft", "published"],
+      default: "draft",
+    },
+    updatedBy: { type: Schema.Types.ObjectId, ref: "User" },
+    teacherSignature: String,
+  },
+  { timestamps: true, minimize: false },
+);
+cbseReportSchema.index({ student: 1, session: 1 }, { unique: true });
+export const CbseReport = model("CbseReport", cbseReportSchema);
 export const Setting = model(
   "Setting",
   new Schema({

@@ -31,7 +31,7 @@ import path from "node:path";
 import { Readable } from "node:stream";
 import { pipeline } from "node:stream/promises";
 import { fileURLToPath } from "node:url";
-import { User, Student, Report, Setting, Session, Audit } from "./models.js";
+import { User, Student, Report, CbseReport, Setting, Session, Audit } from "./models.js";
 import {
   DEFAULT_CONFIG,
   calculate,
@@ -121,6 +121,7 @@ const MODULES = [
   "analytics",
   "students",
   "studio",
+  "cbse_studio",
   "review",
   "bulk",
   "settings",
@@ -136,12 +137,13 @@ const ACTIONS = [
   "studentEmail",
 ];
 const ROLE_MODULES = {
-  teacher: ["overview", "students", "studio", "bulk", "settings"],
+  teacher: ["overview", "students", "studio", "cbse_studio", "bulk", "settings"],
   principal: [
     "overview",
     "analytics",
     "students",
     "studio",
+    "cbse_studio",
     "review",
     "bulk",
     "settings",
@@ -2218,6 +2220,73 @@ app.get(
     });
   }),
 );
+app.get(
+  "/api/cbse-reports/:studentId/:session",
+  requireModule("cbse_studio"),
+  wrap(async (req, res) => {
+    await accessible(req, req.params.studentId);
+    const session = validSession(req.params.session);
+    const student = await Student.findById(req.params.studentId).lean();
+    const cfg = forClass(await config(), student);
+    const r = await CbseReport.findOne({ student: req.params.studentId, session }).lean();
+    res.json({
+      report: r || {
+        marks: { term1: {}, term2: {} },
+        co: { term1: {}, term2: {} },
+        attendance: { present: "", total: "" },
+        remarks: "",
+        promotedTo: "",
+        status: "draft",
+        session,
+      },
+      config: cfg,
+    });
+  }),
+);
+app.put(
+  "/api/cbse-reports/:studentId/:session",
+  requireModule("cbse_studio"),
+  wrap(async (req, res) => {
+    await accessible(req, req.params.studentId);
+    const session = validSession(req.params.session);
+    const { marks = { term1: {}, term2: {} }, co = { term1: {}, term2: {} }, attendance = {}, remarks = "", promotedTo = "" } = req.body || {};
+    const limits = { pt: 10, nb: 5, se: 5, exam: 80 };
+    for (const termKey of ["term1", "term2"]) {
+      const termMarks = marks?.[termKey] || {};
+      if (typeof termMarks !== "object" || Array.isArray(termMarks)) throw fail(400, "Invalid CBSE marks");
+      for (const [subj, comps] of Object.entries(termMarks)) {
+        if (!comps || typeof comps !== "object") continue;
+        for (const [comp, max] of Object.entries(limits)) {
+          const raw = comps[comp];
+          if (raw === undefined || raw === null || String(raw).trim() === "") continue;
+          const up = String(raw).trim().toUpperCase();
+          if (up === "AB") continue;
+          const n = Number(up);
+          if (!Number.isFinite(n) || n < 0 || n > max) {
+            throw fail(400, `${subj} (${termKey.toUpperCase()} ${comp.toUpperCase()}) must be 0–${max} or AB`);
+          }
+        }
+      }
+    }
+    const saved = await CbseReport.findOneAndUpdate(
+      { student: req.params.studentId, session },
+      {
+        $set: {
+          marks,
+          co,
+          attendance,
+          remarks: String(remarks || "").slice(0, 500),
+          promotedTo: String(promotedTo || "").slice(0, 120),
+          updatedBy: req.user._id,
+          teacherSignature: req.user.signature || undefined,
+        },
+      },
+      { upsert: true, new: true, setDefaultsOnInsert: true },
+    ).lean();
+    await audit(req, "save-cbse-report", `${req.params.studentId}:${session}`);
+    res.json({ report: saved });
+  }),
+);
 app.put(
   "/api/reports/:studentId/:session",
   requireModule("studio"),
@@ -2536,8 +2605,8 @@ function validatePermissions(role, moduleAccess, studentActions) {
     ) throw fail(400, `Invalid ${label} for ${role} role`);
   }
   const effectiveModuleSet = moduleAccess ?? ROLE_MODULES[role] ?? [...MODULES, "import", "users"];
-  if (["overview", "analytics", "studio", "bulk"].some((id) => effectiveModuleSet.includes(id)) && !effectiveModuleSet.includes("students"))
-    throw fail(400, "Overview, Class Analytics, Report studio, and Bulk print require Students module access");
+  if (["overview", "analytics", "studio", "cbse_studio", "bulk"].some((id) => effectiveModuleSet.includes(id)) && !effectiveModuleSet.includes("students"))
+    throw fail(400, "Overview, Class Analytics, Report studio, CBSE Report Studio, and Bulk print require Students module access");
   const effectiveActionSet = studentActions ?? ROLE_ACTIONS[role] ?? [...ACTIONS];
   if (effectiveActionSet.length && !effectiveModuleSet.includes("students"))
     throw fail(400, "Student actions require Students module access");

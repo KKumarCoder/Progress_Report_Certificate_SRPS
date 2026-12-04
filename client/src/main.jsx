@@ -1,4 +1,5 @@
 import { PASSWORD_MIN, PASSWORD_MAX } from "../../shared/password-policy.js";
+import CbseReportStudio from "./CbseReportStudio.jsx";
 import React, { useState, useEffect, useRef } from "react";
 import { createRoot } from "react-dom/client";
 import { ToastContainer, toast as notify } from "react-toastify";
@@ -172,12 +173,13 @@ let houses = [...DEFAULT_HOUSES];
 let designations = [...DEFAULT_DESIGNATIONS];
 
 const ROLE_MODULES = {
-  teacher: ["overview", "students", "studio", "bulk", "settings"],
+  teacher: ["overview", "students", "studio", "cbse_studio", "bulk", "settings"],
   principal: [
     "overview",
     "analytics",
     "students",
     "studio",
+    "cbse_studio",
     "review",
     "bulk",
     "settings",
@@ -189,6 +191,7 @@ const MODULE_LABELS = [
   ["analytics", "Class Analytics"],
   ["students", "Students"],
   ["studio", "Report studio"],
+  ["cbse_studio", "CBSE Report Studio"],
   ["review", "Report Review"],
   ["bulk", "Bulk print / export"],
   ["audit", "Activity log"],
@@ -429,6 +432,7 @@ const PAGE_TO_PATH = {
   students: "/students",
   masters: "/academic-masters",
   studio: "/report-studio",
+  cbse_studio: "/cbse-report-studio",
   review: "/report-review",
   bulk: "/bulk-print",
   import: "/excel-import",
@@ -444,13 +448,14 @@ function getPageFromPath(pathname = typeof window !== "undefined" ? window.locat
   const clean = String(pathname || "/").replace(/\/+$/, "") || "/";
   const withoutRole = clean.replace(/^\/(admin|principal|teacher)(?=\/|$)/i, "") || "/";
   if (withoutRole.startsWith("/report-studio/")) return "studio";
+  if (withoutRole.startsWith("/cbse-report-studio/")) return "cbse_studio";
   return PATH_TO_PAGE[withoutRole] || null;
 }
 function getPathForPage(id, role, student) {
   const base = PAGE_TO_PATH[id] || "/dashboard";
   const prefix = role ? `/${role}` : "";
-  if (id === "studio" && student?.admissionNo) {
-    return `${prefix}/report-studio/${encodeURIComponent(student.admissionNo)}`;
+  if ((id === "studio" || id === "cbse_studio") && student?.admissionNo) {
+    return `${prefix}${base}/${encodeURIComponent(student.admissionNo)}`;
   }
   return `${prefix}${base}`;
 }
@@ -570,7 +575,7 @@ function App() {
     if (reportDirty && !confirm("Discard unsaved report changes?")) return;
     setReportDirty(false);
     setPage(id);
-    syncUrl(id, user, id === "studio" ? selected : null, false);
+    syncUrl(id, user, id === "studio" || id === "cbse_studio" ? selected : null, false);
     if (id !== "students" && id !== "masters") {
       setStudentsMenuOpen(false);
     }
@@ -655,7 +660,7 @@ function App() {
     ]);
     setStudents(s);
     const studioMatch = typeof window !== "undefined"
-      ? window.location.pathname.match(/\/report-studio\/([^/]+)$/i)
+      ? window.location.pathname.match(/\/(?:cbse-)?report-studio\/([^/]+)$/i)
       : null;
     if (studioMatch && Array.isArray(s)) {
       const adm = decodeURIComponent(studioMatch[1]);
@@ -734,6 +739,11 @@ function App() {
     setPage("studio");
     syncUrl("studio", user, s, false);
   };
+  const openCbse = (s) => {
+    setSelected(s);
+    setPage("cbse_studio");
+    syncUrl("cbse_studio", user, s, false);
+  };
   async function logout() {
     await api("/auth/logout", { method: "POST" });
     setUser(null);
@@ -783,6 +793,7 @@ function App() {
     ["analytics", "Class Analytics", BarChart3, "teal"],
     ["students", "Students", Users, "cyan"],
     ["studio", "Report studio", BookOpen, "purple"],
+    ["cbse_studio", "CBSE Report Studio", Award, "emerald"],
     ...(!isDemo() && (["admin", "principal"].includes(user.role) || hasModule(user, "review"))
       ? [["review", "Report Review", ClipboardCheck, "amber"]]
       : []),
@@ -1147,7 +1158,7 @@ function App() {
           </div>
         )}
         <div
-          className={"page-content " + (page === "studio" ? "studio-page" : "")}
+          className={"page-content " + (page === "studio" || page === "cbse_studio" ? "studio-page" : "")}
         >
           {page === "dashboard" && (
             <Dashboard
@@ -1192,6 +1203,39 @@ function App() {
               toast={toast}
             />
           )}
+
+          {page === "cbse_studio" &&
+            (selected ? (
+              <CbseReportStudio
+                key={`cbse-${selected._id}`}
+                student={
+                  students.find((s) => s._id === selected._id) || selected
+                }
+                students={students}
+                changeStudent={openCbse}
+                config={config}
+                user={user}
+                toast={toast}
+                onDirty={setReportDirty}
+              />
+            ) : (
+              <>
+                <PageTitle
+                  eyebrow="CBSE ASSESSMENT WORKSPACE"
+                  title="CBSE Report Studio"
+                  subtitle="Select a student to enter Term I & Term II CBSE marks (PT 10 + NB 5 + SE 5 + Exam 80)."
+                />
+                <Students
+                  students={students}
+                  open={openCbse}
+                  reload={load}
+                  user={user}
+                  toast={toast}
+                  compact
+                  config={config}
+                />
+              </>
+            ))}
 
           {page === "studio" &&
             (selected ? (
