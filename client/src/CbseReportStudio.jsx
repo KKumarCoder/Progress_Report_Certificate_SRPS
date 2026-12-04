@@ -157,9 +157,12 @@ export default function CbseReportStudio({
     );
   }
 
-  const subjects = Array.isArray(config?.subjects) && config.subjects.length
+  const rawSubjects = Array.isArray(config?.subjects) && config.subjects.length
     ? config.subjects
     : ["English", "Hindi", "Mathematics", "Science / EVS", "Social Science"];
+  const subjects = rawSubjects.map((s) =>
+    typeof s === "string" ? s : String(s?.name || s?.id || "Subject"),
+  );
 
   const updateReport = (next) => {
     setReport(next);
