@@ -662,41 +662,49 @@ export default function CbseReportStudio({
                       <svg viewBox="0 0 110 132" className="anv-cbse-shield-svg" role="img" aria-label={student.name || "Student Photo"}>
                         <defs>
                           <clipPath id="srps-photo-shield-clip">
-                            <path d="M14 16 Q55 9 96 16 L96 73 Q96 102 55 119 Q14 102 14 73 Z" />
+                            <path d="M 27 14 L 83 14 Q 84 27 96 29 L 96 75 Q 96 108 55 119 Q 14 108 14 75 L 14 29 Q 26 27 27 14 Z" />
                           </clipPath>
                         </defs>
-                        {/* Outer School-Crest Shield Frame */}
+                        {/* Outer White/Ivory Crest Rim */}
                         <path
-                          d="M8 10 Q55 2 102 10 L102 74 Q102 108 55 126 Q8 108 8 74 Z"
-                          fill="#fcfaf4"
-                          stroke="#13465f"
-                          strokeWidth="4.5"
+                          d="M 24 10 L 86 10 Q 86 24 100 26 L 100 76 Q 100 112 55 124 Q 10 112 10 76 L 10 26 Q 24 24 24 10 Z"
+                          fill="#f1f5f9"
+                          stroke="#fcfaf4"
+                          strokeWidth="7"
                           strokeLinejoin="round"
                         />
-                        {/* Inner Golden Accent Border */}
+                        {/* Dark Navy-Teal Heraldic Shield Border */}
                         <path
-                          d="M13 15 Q55 8 97 15 L97 73 Q97 103 55 120 Q13 103 13 73 Z"
+                          d="M 24 10 L 86 10 Q 86 24 100 26 L 100 76 Q 100 112 55 124 Q 10 112 10 76 L 10 26 Q 24 24 24 10 Z"
                           fill="#f1f5f9"
-                          stroke="#c59b52"
-                          strokeWidth="1.8"
+                          stroke="#13465f"
+                          strokeWidth="4.2"
                           strokeLinejoin="round"
                         />
                         {student.photo ? (
                           <image
                             href={student.photo}
                             x="12"
-                            y="10"
+                            y="12"
                             width="86"
-                            height="112"
+                            height="109"
                             preserveAspectRatio="xMidYMid slice"
                             clipPath="url(#srps-photo-shield-clip)"
                           />
                         ) : (
                           <g fill="#64748b" fontSize="9.5" fontWeight="800" textAnchor="middle">
-                            <text x="55" y="62">PASSPORT</text>
-                            <text x="55" y="75">PHOTO</text>
+                            <text x="55" y="64">PASSPORT</text>
+                            <text x="55" y="77">PHOTO</text>
                           </g>
                         )}
+                        {/* Crisp Inner Gold/Teal Hairline */}
+                        <path
+                          d="M 27 14 L 83 14 Q 84 27 96 29 L 96 75 Q 96 108 55 119 Q 14 108 14 75 L 14 29 Q 26 27 27 14 Z"
+                          fill="none"
+                          stroke="#c59b52"
+                          strokeWidth="1.2"
+                          strokeLinejoin="round"
+                        />
                       </svg>
                     </div>
                     <small>STUDENT PHOTO</small>
