@@ -28,14 +28,14 @@ const CBSE_CO_AREAS = [
 ];
 
 const CBSE_GRADE_SCALE = [
-  ["91–100", "A1"],
-  ["81–90", "A2"],
-  ["71–80", "B1"],
-  ["61–70", "B2"],
-  ["51–60", "C1"],
-  ["41–50", "C2"],
-  ["33–40", "D"],
-  ["Below 33", "E"],
+  ["91-100", "A1", "Outstanding"],
+  ["81-90", "A2", "Excellent"],
+  ["71-80", "B1", "Very Good"],
+  ["61-70", "B2", "Good"],
+  ["51-60", "C1", "Satisfactory"],
+  ["41-50", "C2", "Average"],
+  ["33-40", "D", "Below Average"],
+  ["32 & Below", "E", "Needs Attention"],
 ];
 
 export function getCbseGrade(pct) {
@@ -611,176 +611,215 @@ export default function CbseReportStudio({
           <div className="preview-canvas">
             <div ref={previewRef} className="anv-cbse-sheet">
               <div className="anv-cbse-inner-frame">
-                {/* Center Watermark: School Flame / Diya + Open Book */}
+                {/* Subtle Center Watermark: Flame + Open Book */}
                 <div className="anv-cbse-watermark" aria-hidden="true">
                   <svg viewBox="0 0 260 260" fill="none" xmlns="http://www.w3.org/2000/svg">
-                    <circle cx="130" cy="126" r="102" fill="#f59e0b" fillOpacity="0.24" stroke="#0f3d56" strokeWidth="3" strokeOpacity="0.35" />
-                    {/* Three flame / diya-style rays */}
-                    <path d="M130 34C116 62 110 88 122 116C128 100 135 84 130 34Z" fill="#0f3d56" fillOpacity="0.32" />
-                    <path d="M148 48C130 78 126 106 136 128C146 112 154 88 148 48Z" fill="#0f3d56" fillOpacity="0.4" />
-                    <path d="M164 78C148 96 144 116 148 132C160 120 168 102 164 78Z" fill="#0f3d56" fillOpacity="0.32" />
-                    <path d="M98 74C92 98 98 118 112 132C112 112 108 92 98 74Z" fill="#0f3d56" fillOpacity="0.28" />
-                    {/* Open Book */}
-                    <path d="M56 142C78 134 106 136 130 148C154 136 182 134 204 142V186C182 178 154 180 130 192C106 180 78 178 56 186V142Z" fill="#0f3d56" fillOpacity="0.22" stroke="#0f3d56" strokeWidth="3" strokeOpacity="0.45" />
-                    <path d="M130 148V192" stroke="#0f3d56" strokeWidth="3" strokeOpacity="0.5" />
-                    <path d="M68 154C86 148 106 150 122 158M68 166C86 160 106 162 122 170" stroke="#0f3d56" strokeWidth="2" strokeOpacity="0.35" />
-                    <path d="M192 154C174 148 154 150 138 158M192 166C174 160 154 162 138 170" stroke="#0f3d56" strokeWidth="2" strokeOpacity="0.35" />
+                    <path d="M126 24C104 68 88 112 96 154C112 132 126 102 126 24Z" fill="#7c96a6" />
+                    <path d="M142 36C122 86 120 132 136 164C154 134 162 96 142 36Z" fill="#9fb2bd" />
+                    <path d="M168 82C150 112 146 142 152 164C168 144 176 116 168 82Z" fill="#c9a462" />
+                    <path d="M44 166C76 154 106 158 130 174C154 158 184 154 216 166V214C184 202 154 206 130 222C106 206 76 202 44 214V166Z" fill="#c9a462" />
+                    <path d="M130 174V222" stroke="#8a6d3b" strokeWidth="3" />
                   </svg>
                 </div>
 
+                {/* School Header */}
                 <div className="anv-cbse-head">
                   <img src="/srps-crest-logo.jpg" alt="School Crest" className="anv-cbse-crest" />
                   <div className="anv-cbse-head-center">
-                    <span className="anv-cbse-aff-tag">AFFILIATED TO C.B.S.E. PATTERN · ESTD. 2012</span>
                     <h2>SHREE RAM PUBLIC SCHOOL</h2>
-                    <p>ANNUAL PROGRESS REPORT CARD</p>
-                    <small>Academic Session: {session}</small>
-                  </div>
-                  <div className="anv-cbse-passport-box">
-                    {student.photo ? (
-                      <img src={student.photo} alt={student.name} />
-                    ) : (
-                      <span>PASSPORT<br />PHOTO</span>
-                    )}
+                    <p className="anv-cbse-addr">KANHRA- BADHRA (CHARKHI DADRI), HARYANA</p>
+                    <p className="anv-cbse-addr">AFFILIATED TO C.B.S.E. | AFFILIATION NO. : 532046</p>
+                    <p className="anv-cbse-addr">PH.NO. : +91-81999 91081-84 | EMAIL : SRPSKANHRA@GMAIL.COM</p>
                   </div>
                 </div>
 
-              <div className="anv-cbse-student-grid">
-                <div><span>Student Name:</span> <b>{student.name}</b></div>
-                <div><span>Admission No:</span> <b>{student.admissionNo}</b></div>
-                <div><span>Class &amp; Section:</span> <b>Class {student.className} · {student.section}</b></div>
-                <div><span>Roll No:</span> <b>{student.rollNo || student.admissionNo}</b></div>
-                <div><span>Father’s Name:</span> <b>{student.fatherName || "—"}</b></div>
-                <div><span>Mother’s Name:</span> <b>{student.motherName || "—"}</b></div>
-                <div><span>Date of Birth:</span> <b>{student.dob || "—"}</b></div>
-                <div><span>Attendance:</span> <b>{report.attendance?.present || "—"}{report.attendance?.total ? ` / ${report.attendance.total}` : ""}</b></div>
-              </div>
+                <div className="anv-cbse-ornament-line">
+                  <span />
+                  <em>❖</em>
+                  <span />
+                </div>
 
-              <table className="anv-cbse-table">
-                <thead>
-                  <tr>
-                    <th rowSpan={2}>Subject</th>
-                    <th colSpan={6}>Term I (100 Marks)</th>
-                    <th colSpan={6}>Term II (100 Marks)</th>
-                    <th colSpan={2}>Overall</th>
-                  </tr>
-                  <tr>
-                    <th>PT<br />(10)</th>
-                    <th>NB<br />(5)</th>
-                    <th>SE<br />(5)</th>
-                    <th>HY<br />(80)</th>
-                    <th>Tot<br />(100)</th>
-                    <th>Grd</th>
-                    <th>PT<br />(10)</th>
-                    <th>NB<br />(5)</th>
-                    <th>SE<br />(5)</th>
-                    <th>AE<br />(80)</th>
-                    <th>Tot<br />(100)</th>
-                    <th>Grd</th>
-                    <th>Tot</th>
-                    <th>Grd</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {subjectRows.map((row) => {
-                    const m1 = report.marks?.term1?.[row.subj] || {};
-                    const m2 = report.marks?.term2?.[row.subj] || {};
-                    return (
-                      <tr key={row.subj}>
-                        <td className="subj-col">{row.subj}</td>
-                        <td>{m1.pt || "—"}</td>
-                        <td>{m1.nb || "—"}</td>
-                        <td>{m1.se || "—"}</td>
-                        <td>{m1.exam || "—"}</td>
-                        <td><b>{row.t1.hasAny ? row.t1.total : "—"}</b></td>
-                        <td><b>{row.t1.grade}</b></td>
-                        <td>{m2.pt || "—"}</td>
-                        <td>{m2.nb || "—"}</td>
-                        <td>{m2.se || "—"}</td>
-                        <td>{m2.exam || "—"}</td>
-                        <td><b>{row.t2.hasAny ? row.t2.total : "—"}</b></td>
-                        <td><b>{row.t2.grade}</b></td>
-                        <td><b>{row.subjMax > 0 ? row.subjTotal : "—"}</b></td>
-                        <td><b>{row.grade}</b></td>
-                      </tr>
-                    );
-                  })}
-                </tbody>
-              </table>
+                <div className="anv-cbse-title-block">
+                  <h1>
+                    <span className="anv-cbse-fleur">❧</span> Annual Progress Report <span className="anv-cbse-fleur">❧</span>
+                  </h1>
+                  <div className="anv-cbse-session-line">ACADEMIC SESSION : {session}</div>
+                </div>
 
-              <div className="anv-cbse-bottom-grid">
-                <div className="anv-cbse-left-col">
+                {/* Student Info + Passport Photo Box */}
+                <div className="anv-cbse-student-card">
+                  <div className="anv-cbse-student-lines">
+                    <div><span>STUDENT'S NAME :</span> <b>{student.name}</b></div>
+                    <div><span>Grade &amp; Section :</span> <b>Class {student.className} - {student.section}</b></div>
+                    <div><span>Date of Birth :</span> <b>{student.dob || "—"}</b></div>
+                    <div><span>Mother's Name :</span> <b>{student.motherName ? (/^mrs\.?/i.test(student.motherName.trim()) ? student.motherName : `Mrs. ${student.motherName}`) : "—"}</b></div>
+                    <div><span>Father's Name :</span> <b>{student.fatherName ? (/^mr\.?/i.test(student.fatherName.trim()) ? student.fatherName : `Mr. ${student.fatherName}`) : "—"}</b></div>
+                    <div><span>Admission No. :</span> <b>{student.admissionNo}</b></div>
+                    <div><span>House :</span> <b>{student.house || "—"}</b></div>
+                  </div>
+                  <div className="anv-cbse-photo-wrap">
+                    <div className="anv-cbse-passport-box">
+                      {student.photo ? (
+                        <img src={student.photo} alt={student.name} />
+                      ) : (
+                        <span>PASSPORT<br />PHOTO</span>
+                      )}
+                    </div>
+                    <small>STUDENT PHOTO</small>
+                  </div>
+                </div>
+
+                {/* Scholastic Report Table */}
+                <div className="anv-cbse-scholastic-wrap">
+                  <div className="anv-cbse-section-banner">SCHOLASTIC REPORT</div>
                   <table className="anv-cbse-table">
                     <thead>
                       <tr>
-                        <th>Co-Scholastic Areas</th>
-                        <th>Term I</th>
-                        <th>Term II</th>
+                        <th rowSpan={3}>SUBJECT</th>
+                        <th colSpan={4}>TERM-I</th>
+                        <th colSpan={4}>TERM-II</th>
+                        <th rowSpan={3}>GRAND<br />TOTAL<br />{grandMax || 200}</th>
+                        <th rowSpan={3}>GRADE</th>
+                      </tr>
+                      <tr>
+                        <th colSpan={3}>INTERNAL ASSESSMENT</th>
+                        <th rowSpan={2}>S.A-1<br />MM-80</th>
+                        <th colSpan={3}>INTERNAL ASSESSMENT</th>
+                        <th rowSpan={2}>S.A-2<br />MM-80</th>
+                      </tr>
+                      <tr>
+                        <th>P.T<br />10</th>
+                        <th>N.B<br />05</th>
+                        <th>S.E<br />05</th>
+                        <th>P.T<br />10</th>
+                        <th>N.B<br />05</th>
+                        <th>S.E<br />05</th>
                       </tr>
                     </thead>
                     <tbody>
-                      {CBSE_CO_AREAS.map((area) => (
-                        <tr key={area}>
-                          <td className="subj-col">{area}</td>
-                          <td>{report.co?.term1?.[area] || "—"}</td>
-                          <td>{report.co?.term2?.[area] || "—"}</td>
-                        </tr>
-                      ))}
+                      {subjectRows.map((row) => {
+                        const m1 = report.marks?.term1?.[row.subj] || {};
+                        const m2 = report.marks?.term2?.[row.subj] || {};
+                        return (
+                          <tr key={row.subj}>
+                            <td className="subj-col">{row.subj}</td>
+                            <td>{m1.pt || ""}</td>
+                            <td>{m1.nb || ""}</td>
+                            <td>{m1.se || ""}</td>
+                            <td>{m1.exam || ""}</td>
+                            <td>{m2.pt || ""}</td>
+                            <td>{m2.nb || ""}</td>
+                            <td>{m2.se || ""}</td>
+                            <td>{m2.exam || ""}</td>
+                            <td><b>{row.subjMax > 0 ? row.subjTotal : ""}</b></td>
+                            <td><b>{row.grade !== "—" ? row.grade : ""}</b></td>
+                          </tr>
+                        );
+                      })}
                     </tbody>
                   </table>
+                </div>
 
-                  <div className="anv-cbse-congrats-box">
-                    <div className="anv-cbse-congrats-title">Congratulations!</div>
-                    <p>Keep shining, learning, and striving for excellence.</p>
+                {/* Bottom 2-Column Section */}
+                <div className="anv-cbse-bottom-grid">
+                  <div className="anv-cbse-left-col">
+                    <table className="anv-cbse-table anv-cbse-co-table">
+                      <thead>
+                        <tr>
+                          <th>INDICATOR NAME</th>
+                          <th>TERM-I</th>
+                          <th>TERM-II</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {CBSE_CO_AREAS.map((area) => (
+                          <tr key={area}>
+                            <td className="subj-col">{area.toUpperCase()}</td>
+                            <td>{report.co?.term1?.[area] || ""}</td>
+                            <td>{report.co?.term2?.[area] || ""}</td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+
+                    <table className="anv-cbse-gold-summary">
+                      <thead>
+                        <tr>
+                          <th>Max. Marks</th>
+                          <th>Marks Obtained</th>
+                          <th>Percentage</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        <tr>
+                          <td>{grandMax || "—"}</td>
+                          <td>{grandMax > 0 ? grandObtained : "—"}</td>
+                          <td>{overallPct === null ? "—" : `${overallPct}%`}</td>
+                        </tr>
+                      </tbody>
+                    </table>
+
+                    <div className="anv-cbse-attendance-line">
+                      <b>ATTENDANCE :</b>{" "}
+                      <span>
+                        {report.attendance?.present || "_____"} / {report.attendance?.total || "_____"}
+                      </span>
+                    </div>
+
+                    <div className="anv-cbse-remarks-wrap">
+                      <b>REMARKS :</b>
+                      <div className="anv-cbse-remarks-box">
+                        {report.remarks || "Consistent progress throughout the academic session."}
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className="anv-cbse-right-col">
+                    <div className="anv-cbse-scale-title">Grading Scale</div>
+                    <table className="anv-cbse-table anv-cbse-scale-table">
+                      <thead>
+                        <tr>
+                          <th>Marks Range</th>
+                          <th>Grade</th>
+                          <th>Descriptor</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {CBSE_GRADE_SCALE.map(([range, grd, desc]) => (
+                          <tr key={grd}>
+                            <td>{range}</td>
+                            <td><b>{grd}</b></td>
+                            <td>{desc}</td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+
+                    <div className="anv-cbse-congrats-wrap">
+                      <div className="anv-cbse-congrats-title">Congratulations!</div>
+                      <div className="anv-cbse-promoted-line">
+                        <b>Promoted To :</b>{" "}
+                        <span>{report.promotedTo || getNextClass(student.className)}</span>
+                      </div>
+                    </div>
                   </div>
                 </div>
 
-                <table className="anv-cbse-table">
-                  <thead>
-                    <tr>
-                      <th colSpan={2}>8-Point CBSE Grading Scale</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {CBSE_GRADE_SCALE.map(([range, grd]) => (
-                      <tr key={grd}>
-                        <td>{range}</td>
-                        <td><b>{grd}</b></td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-
-              <div className="anv-cbse-summary-strip">
-                <div><span>Grand Total:</span> <b>{grandObtained} / {grandMax || "—"}</b></div>
-                <div><span>Percentage:</span> <b>{overallPct === null ? "—" : `${overallPct}%`}</b></div>
-                <div><span>Grade:</span> <b>{overallGrade}</b></div>
-                <div><span>Result:</span> <b>{resultText}</b></div>
-                <div><span>Promoted To:</span> <b>{report.promotedTo || getNextClass(student.className)}</b></div>
-              </div>
-
-              <div className="anv-cbse-remarks">
-                <b>Class Teacher’s Remarks:</b> {report.remarks || "Consistent progress throughout the academic session."}
-              </div>
-
-              <div className="anv-cbse-signs">
-                <div>
-                  {(report.teacherSignature || user?.signature) && (
-                    <img src={report.teacherSignature || user.signature} alt="Teacher Signature" />
-                  )}
-                  <span>Class Teacher</span>
+                {/* Signatures */}
+                <div className="anv-cbse-signs">
+                  <div>
+                    {(report.teacherSignature || user?.signature) && (
+                      <img src={report.teacherSignature || user.signature} alt="Teacher Signature" />
+                    )}
+                    <span>CLASS TEACHER</span>
+                  </div>
+                  <div>
+                    {config?.principalSignature && (
+                      <img src={config.principalSignature} alt="Principal Signature" />
+                    )}
+                    <span>PRINCIPAL</span>
+                  </div>
                 </div>
-                <div>
-                  {config?.principalSignature && (
-                    <img src={config.principalSignature} alt="Principal Signature" />
-                  )}
-                  <span>Principal</span>
-                </div>
-                <div>
-                  <span>Parent / Guardian</span>
-                </div>
-              </div>
               </div>
             </div>
           </div>
