@@ -3188,12 +3188,13 @@ body {
   justify-content: center;
   pointer-events: none;
   z-index: 0;
-  opacity: 0.14;
+  opacity: 0.2;
 }
 
-.anv-cbse-watermark svg {
+.anv-cbse-watermark img {
   width: 340px;
   height: 340px;
+  object-fit: contain;
 }
 
 .anv-cbse-head {

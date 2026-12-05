@@ -962,6 +962,11 @@ export default function CbseReportStudio({
                 }
               >
               <div className="anv-cbse-inner-frame">
+                {/* Exact Center Emblem Watermark from School Logo */}
+                <div className="anv-cbse-watermark" aria-hidden="true">
+                  <img src="/srps-watermark-emblem.png" alt="" />
+                </div>
+
                 {/* School Header */}
                 <div className="anv-cbse-head">
                   <img src={cbseConfig?.logoUrl || "/srps-crest-logo.jpg"} alt="School Crest" className="anv-cbse-crest" />
