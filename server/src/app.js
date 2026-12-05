@@ -522,13 +522,22 @@ async function streamBoardMarksheetFile(doc, res, asAttachment = false) {
   const disp = `${asAttachment ? "attachment" : "inline"}; filename="${encodeURIComponent(doc.fileName || "marksheet")}"`;
   if (doc.publicId && process.env.CLOUDINARY_CLOUD_NAME && process.env.CLOUDINARY_API_KEY && process.env.CLOUDINARY_API_SECRET) {
     const ext = doc.fileType === "pdf" ? "pdf" : (doc.fileName.split(".").pop() || "png").toLowerCase();
+    const pid = doc.fileType === "pdf" && !/\.pdf$/i.test(doc.publicId) ? `${doc.publicId}.pdf` : doc.publicId;
     const downloadUrl = privateDownloadUrl({
-      publicId: doc.publicId,
+      publicId: pid,
       resourceType: doc.fileType === "pdf" ? "raw" : "image",
       format: ext,
       ttlSeconds: 120,
     });
-    const upstream = await fetch(downloadUrl);
+    let upstream = await fetch(downloadUrl);
+    if (!upstream.ok && pid !== doc.publicId) {
+      upstream = await fetch(privateDownloadUrl({
+        publicId: doc.publicId,
+        resourceType: doc.fileType === "pdf" ? "raw" : "image",
+        format: ext,
+        ttlSeconds: 120,
+      }));
+    }
     if (!upstream.ok) throw fail(502, "Failed to fetch marksheet from storage");
     const buf = Buffer.from(await upstream.arrayBuffer());
     return res
