@@ -2682,14 +2682,17 @@ app.post(
     let publicId = "";
     let localFile = "";
     if (process.env.CLOUDINARY_CLOUD_NAME && process.env.CLOUDINARY_API_KEY && process.env.CLOUDINARY_API_SECRET) {
-      publicId = `srps/board_marksheets/${session}/${safeAdm}_${fileId}`;
-      await uploadAuthenticated({
+      publicId = isPdf
+        ? `srps/board_marksheets/${session}/${safeAdm}_${fileId}.pdf`
+        : `srps/board_marksheets/${session}/${safeAdm}_${fileId}`;
+      const uploaded = await uploadAuthenticated({
         bytes: req.file.buffer,
         resourceType: isPdf ? "raw" : "image",
         publicId,
         format: ext,
         assetFolder: `${CLOUDINARY_MEDIA_FOLDER}/board_marksheets`,
       });
+      if (uploaded?.public_id) publicId = uploaded.public_id;
     } else {
       await fs.mkdir(uploads, { recursive: true });
       localFile = `board_${fileId}.${ext}`;
