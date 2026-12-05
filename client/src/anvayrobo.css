@@ -4296,9 +4296,109 @@ html.dark-theme .anv-cbse-cfg-tab.active .anv-cbse-cfg-tab-icon {
   }
 }
 
-@media (max-width: 560px) {
-  .anv-cbse-cfg-tabs,
-  .anv-cbse-cfg-rule-limits {
+@media (max-width: 640px) {
+  .anv-cbse-cfg-root {
+    gap: 12px;
+    padding-bottom: 16px;
+  }
+
+  .anv-cbse-cfg-hero {
+    padding: 16px;
+    border-radius: 14px;
+    gap: 12px;
+  }
+
+  .anv-cbse-cfg-hero h2 {
+    font-size: 18px;
+  }
+
+  .anv-cbse-cfg-hero p {
+    font-size: 12px;
+  }
+
+  .anv-cbse-cfg-save-btn {
+    width: 100%;
+    justify-content: center;
+    padding: 11px 16px;
+  }
+
+  .anv-cbse-cfg-tabs {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+
+  .anv-cbse-cfg-tab {
+    padding: 10px;
+    gap: 8px;
+    border-radius: 12px;
+  }
+
+  .anv-cbse-cfg-tab-icon {
+    width: 30px;
+    height: 30px;
+    border-radius: 8px;
+  }
+
+  .anv-cbse-cfg-tab-text b {
+    font-size: 11.5px;
+    white-space: normal;
+    line-height: 1.2;
+  }
+
+  .anv-cbse-cfg-tab-text small {
+    display: none;
+  }
+
+  .anv-cbse-cfg-card {
+    padding: 14px;
+    border-radius: 14px;
+  }
+
+  .anv-cbse-cfg-logo-card {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 12px;
+  }
+
+  .anv-cbse-cfg-logo-preview {
+    margin: 0 auto;
+    width: 74px;
+    height: 74px;
+  }
+
+  .anv-cbse-cfg-logo-controls,
+  .anv-cbse-cfg-select-wrap {
+    min-width: 0;
+    width: 100%;
+  }
+
+  .anv-cbse-cfg-logo-row input,
+  .anv-cbse-cfg-add-row input,
+  .anv-cbse-cfg-list-row input,
+  .anv-cbse-cfg-rule-top input {
+    min-width: 0;
+    width: 100%;
+  }
+
+  .anv-cbse-cfg-logo-row .anv-cbse-cfg-btn-outline,
+  .anv-cbse-cfg-toolbar .anv-cbse-cfg-btn-outline,
+  .anv-cbse-cfg-add-row .anv-cbse-cfg-btn-outline,
+  .anv-cbse-cfg-card-head-row .anv-cbse-cfg-btn-outline {
+    width: 100%;
+    justify-content: center;
+  }
+
+  .anv-cbse-cfg-grid,
+  .anv-cbse-cfg-terms-grid {
     grid-template-columns: 1fr;
+  }
+
+  .anv-cbse-cfg-comp-row {
+    grid-template-columns: 40px minmax(0, 1fr) 62px;
+    gap: 6px;
+  }
+
+  .anv-cbse-cfg-rule-limits {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
