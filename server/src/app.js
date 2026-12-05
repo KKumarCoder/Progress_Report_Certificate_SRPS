@@ -2305,6 +2305,132 @@ app.get(
     });
   }),
 );
+const DEFAULT_CBSE_CONFIG = {
+  schoolName: "SHREE RAM PUBLIC SCHOOL",
+  addressLine: "KANHRA- BADHRA (CHARKHI DADRI), HARYANA",
+  affiliationLine: "AFFILIATED TO C.B.S.E. | AFFILIATION NO. : 532046",
+  contactLine: "PH.NO. : +91-81999 91081-84 | EMAIL : SRPSKANHRA@GMAIL.COM",
+  reportTitle: "Annual Progress Report",
+  sessionLabel: "",
+  logoUrl: "/srps-crest-logo.jpg",
+  scholasticBanner: "SCHOLASTIC REPORT",
+  congratsText: "Congratulations!",
+  defaultRemarks: "Consistent progress throughout the academic session.",
+  teacherLabel: "CLASS TEACHER",
+  principalLabel: "PRINCIPAL",
+  coAreas: [
+    "Work Education",
+    "Art Education",
+    "Health & Physical Education",
+    "Discipline",
+  ],
+  classSubjects: {},
+  components: {
+    term1: [
+      { id: "pt", label: "P.T", full: "Periodic Test", max: 10 },
+      { id: "nb", label: "N.B", full: "Notebook", max: 5 },
+      { id: "se", label: "S.E", full: "Sub. Enrichment", max: 5 },
+      { id: "exam", label: "S.A-1", full: "Half Yearly", max: 80 },
+    ],
+    term2: [
+      { id: "pt", label: "P.T", full: "Periodic Test", max: 10 },
+      { id: "nb", label: "N.B", full: "Notebook", max: 5 },
+      { id: "se", label: "S.E", full: "Sub. Enrichment", max: 5 },
+      { id: "exam", label: "S.A-2", full: "Annual Exam", max: 80 },
+    ],
+  },
+  classRules: [],
+};
+
+async function getCbseConfig() {
+  const doc = await Setting.findOne({ key: "cbse_config" }).lean();
+  const saved = doc?.value || {};
+  return {
+    ...DEFAULT_CBSE_CONFIG,
+    ...saved,
+    components: {
+      term1: Array.isArray(saved.components?.term1) && saved.components.term1.length
+        ? saved.components.term1
+        : DEFAULT_CBSE_CONFIG.components.term1,
+      term2: Array.isArray(saved.components?.term2) && saved.components.term2.length
+        ? saved.components.term2
+        : DEFAULT_CBSE_CONFIG.components.term2,
+    },
+    coAreas: Array.isArray(saved.coAreas) && saved.coAreas.length
+      ? saved.coAreas
+      : DEFAULT_CBSE_CONFIG.coAreas,
+    classSubjects: saved.classSubjects && typeof saved.classSubjects === "object"
+      ? saved.classSubjects
+      : {},
+    classRules: Array.isArray(saved.classRules) ? saved.classRules : [],
+  };
+}
+
+function cbseLimitsForStudent(cbseCfg, student, termKey) {
+  const baseList = cbseCfg?.components?.[termKey] || DEFAULT_CBSE_CONFIG.components[termKey];
+  const limits = {};
+  for (const c of baseList) limits[c.id] = Number(c.max) || 0;
+  const cls = String(student?.className || "");
+  const rule = (cbseCfg?.classRules || []).find((r) => Array.isArray(r.classes) && r.classes.includes(cls));
+  if (rule) {
+    if (Number.isFinite(Number(rule.ptMax))) limits.pt = Number(rule.ptMax);
+    if (Number.isFinite(Number(rule.nbMax))) limits.nb = Number(rule.nbMax);
+    if (Number.isFinite(Number(rule.seMax))) limits.se = Number(rule.seMax);
+    if (Number.isFinite(Number(rule.examMax))) limits.exam = Number(rule.examMax);
+  }
+  return limits;
+}
+
+app.get(
+  "/api/cbse-config",
+  requireModule("cbse_studio"),
+  wrap(async (req, res) => {
+    const cbseConfig = await getCbseConfig();
+    res.json({ cbseConfig });
+  }),
+);
+
+app.put(
+  "/api/cbse-config",
+  roles("admin", "principal"),
+  wrap(async (req, res) => {
+    const body = req.body || {};
+    const current = await getCbseConfig();
+    const next = {
+      ...current,
+      schoolName: String(body.schoolName ?? current.schoolName).slice(0, 120),
+      addressLine: String(body.addressLine ?? current.addressLine).slice(0, 180),
+      affiliationLine: String(body.affiliationLine ?? current.affiliationLine).slice(0, 180),
+      contactLine: String(body.contactLine ?? current.contactLine).slice(0, 180),
+      reportTitle: String(body.reportTitle ?? current.reportTitle).slice(0, 100),
+      sessionLabel: String(body.sessionLabel ?? current.sessionLabel).slice(0, 40),
+      logoUrl: String(body.logoUrl ?? current.logoUrl).slice(0, 500000),
+      scholasticBanner: String(body.scholasticBanner ?? current.scholasticBanner).slice(0, 80),
+      congratsText: String(body.congratsText ?? current.congratsText).slice(0, 80),
+      defaultRemarks: String(body.defaultRemarks ?? current.defaultRemarks).slice(0, 300),
+      teacherLabel: String(body.teacherLabel ?? current.teacherLabel).slice(0, 60),
+      principalLabel: String(body.principalLabel ?? current.principalLabel).slice(0, 60),
+      coAreas: Array.isArray(body.coAreas)
+        ? body.coAreas.map((a) => String(a).trim()).filter(Boolean).slice(0, 20)
+        : current.coAreas,
+      classSubjects: body.classSubjects && typeof body.classSubjects === "object"
+        ? body.classSubjects
+        : current.classSubjects,
+      components: body.components && typeof body.components === "object"
+        ? body.components
+        : current.components,
+      classRules: Array.isArray(body.classRules) ? body.classRules : current.classRules,
+    };
+    await Setting.findOneAndUpdate(
+      { key: "cbse_config" },
+      { $set: { value: next } },
+      { upsert: true, new: true },
+    );
+    await audit(req, "update-cbse-config", "cbse_config");
+    res.json({ cbseConfig: next });
+  }),
+);
+
 app.get(
   "/api/cbse-reports/:studentId/:session",
   requireModule("cbse_studio"),
@@ -2312,7 +2438,8 @@ app.get(
     await accessible(req, req.params.studentId);
     const session = validSession(req.params.session);
     const student = await Student.findById(req.params.studentId).lean();
-    const cfg = forClass(await config(), student);
+    const [rawCfg, cbseConfig] = await Promise.all([config(), getCbseConfig()]);
+    const cfg = forClass(rawCfg, student);
     const r = await CbseReport.findOne({ student: req.params.studentId, session }).lean();
     const sig = verifySignature(String(req.params.studentId), session);
     const proto = req.get("x-forwarded-proto") || req.protocol;
@@ -2328,6 +2455,7 @@ app.get(
         session,
       },
       config: cfg,
+      cbseConfig,
       verificationUrl,
     });
   }),
@@ -2336,11 +2464,12 @@ app.put(
   "/api/cbse-reports/:studentId/:session",
   requireModule("cbse_studio"),
   wrap(async (req, res) => {
-    await accessible(req, req.params.studentId);
+    const student = await accessible(req, req.params.studentId);
     const session = validSession(req.params.session);
+    const cbseConfig = await getCbseConfig();
     const { marks = { term1: {}, term2: {} }, co = { term1: {}, term2: {} }, attendance = {}, remarks = "", promotedTo = "" } = req.body || {};
-    const limits = { pt: 10, nb: 5, se: 5, exam: 80 };
     for (const termKey of ["term1", "term2"]) {
+      const limits = cbseLimitsForStudent(cbseConfig, student, termKey);
       const termMarks = marks?.[termKey] || {};
       if (typeof termMarks !== "object" || Array.isArray(termMarks)) throw fail(400, "Invalid CBSE marks");
       for (const [subj, comps] of Object.entries(termMarks)) {

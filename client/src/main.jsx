@@ -1,5 +1,6 @@
 import { PASSWORD_MIN, PASSWORD_MAX } from "../../shared/password-policy.js";
 import CbseReportStudio from "./CbseReportStudio.jsx";
+import CbseReportConfig from "./CbseReportConfig.jsx";
 import React, { useState, useEffect, useRef } from "react";
 import { createRoot } from "react-dom/client";
 import { ToastContainer, toast as notify } from "react-toastify";
@@ -486,6 +487,12 @@ function App() {
     [masters, setMasters] = useState(null),
     [studentSubTab, setStudentSubTab] = useState("directory"),
     [studentsMenuOpen, setStudentsMenuOpen] = useState(false),
+    [cbseSubTab, setCbseSubTab] = useState(() =>
+      typeof window !== "undefined" && /\/cbse-report-studio\/configure\/?$/i.test(window.location.pathname)
+        ? "configure"
+        : "studio"
+    ),
+    [cbseMenuOpen, setCbseMenuOpen] = useState(false),
     [selected, setSelected] = useState(null),
     [sidebar, setSidebar] = useState(false),
     [collapsed, setCollapsed] = useState(() => {
@@ -578,6 +585,9 @@ function App() {
     syncUrl(id, user, id === "studio" || id === "cbse_studio" ? selected : null, false);
     if (id !== "students" && id !== "masters") {
       setStudentsMenuOpen(false);
+    }
+    if (id !== "cbse_studio") {
+      setCbseMenuOpen(false);
     }
     if (window.innerWidth <= 768) setSidebar(false);
   };
@@ -946,6 +956,75 @@ function App() {
                 </div>
               );
             }
+            if (id === "cbse_studio" && ["admin", "principal"].includes(user.role)) {
+              const isCbseActive = page === "cbse_studio";
+              return (
+                <div key={id} className="nav-group">
+                  <button
+                    className={`${isCbseActive ? "active" : ""} has-dropdown`}
+                    onClick={() => {
+                      setCbseMenuOpen((prev) => !prev);
+                      setCbseSubTab("studio");
+                      navigate("cbse_studio");
+                      if (window.innerWidth <= 800) setSidebar(false);
+                    }}
+                    title={label}
+                  >
+                    <span className={`nav-icon-badge color-${colorClass} ${isCbseActive ? "active-glow" : ""}`}>
+                      <Icon size={18} />
+                    </span>
+                    <span className="nav-label-text">{label}</span>
+                    <span
+                      className={`dropdown-chevron ${cbseMenuOpen ? "open" : ""}`}
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        setCbseMenuOpen((prev) => !prev);
+                      }}
+                      title="Toggle CBSE Submenu"
+                    >
+                      <ChevronDown size={15} />
+                    </span>
+                    {isCbseActive && <span className="nav-dot" />}
+                  </button>
+                  {cbseMenuOpen && (
+                    <div className="nav-sub-menu">
+                      <div className="nav-sub-header">CBSE STUDIO</div>
+                      <button
+                        className={`nav-sub-btn ${isCbseActive && cbseSubTab === "studio" ? "active" : ""}`}
+                        onClick={() => {
+                          setCbseSubTab("studio");
+                          navigate("cbse_studio");
+                          if (collapsed) setCbseMenuOpen(false);
+                          if (window.innerWidth <= 800) setSidebar(false);
+                        }}
+                        title="CBSE Report Studio"
+                      >
+                        <span className="nav-sub-icon-pill">
+                          <Award size={14} />
+                        </span>
+                        <span className="nav-sub-label">CBSE Report Studio</span>
+                      </button>
+                      <button
+                        className={`nav-sub-btn ${isCbseActive && cbseSubTab === "configure" ? "active" : ""}`}
+                        onClick={() => {
+                          setCbseSubTab("configure");
+                          setSelected(null);
+                          setPage("cbse_studio");
+                          if (collapsed) setCbseMenuOpen(false);
+                          if (window.innerWidth <= 800) setSidebar(false);
+                        }}
+                        title="Configure your Report"
+                      >
+                        <span className="nav-sub-icon-pill">
+                          <SlidersHorizontal size={14} />
+                        </span>
+                        <span className="nav-sub-label">Configure your Report</span>
+                      </button>
+                    </div>
+                  )}
+                </div>
+              );
+            }
             return (
               <button
                 key={id}
@@ -1216,7 +1295,15 @@ function App() {
             />
           )}
 
-          {page === "cbse_studio" &&
+          {page === "cbse_studio" && cbseSubTab === "configure" && (
+            <CbseReportConfig
+              masters={masters}
+              config={config}
+              toast={toast}
+            />
+          )}
+
+          {page === "cbse_studio" && cbseSubTab !== "configure" &&
             (selected ? (
               <CbseReportStudio
                 key={`cbse-${selected._id}`}

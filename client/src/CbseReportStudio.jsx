@@ -59,15 +59,18 @@ function parseMark(raw) {
   return Number.isFinite(n) ? { empty: false, ab: false, val: n } : { empty: true, ab: false, val: 0 };
 }
 
-function calcTermSubject(subjectMarks = {}) {
+function calcTermSubject(subjectMarks = {}, comps = CBSE_COMPONENTS) {
   let total = 0;
+  let maxSum = 0;
   let hasAny = false;
-  for (const c of CBSE_COMPONENTS) {
+  for (const c of comps) {
     const p = parseMark(subjectMarks[c.id]);
     if (!p.empty) hasAny = true;
     total += p.val;
+    maxSum += Number(c.max) || 0;
   }
-  return { total: Math.round(total * 100) / 100, hasAny, grade: hasAny ? getCbseGrade(total) : "—" };
+  const pct = maxSum > 0 ? (total / maxSum) * 100 : 0;
+  return { total: Math.round(total * 100) / 100, max: maxSum || 100, hasAny, grade: hasAny ? getCbseGrade(pct) : "—" };
 }
 
 export default function CbseReportStudio({
@@ -81,6 +84,7 @@ export default function CbseReportStudio({
 }) {
   const [report, setReport] = useState(null);
   const [config, setConfig] = useState(baseConfig);
+  const [cbseConfig, setCbseConfig] = useState(null);
   const [session, setSession] = useState(baseConfig.session || "2026-27");
   const [term, setTerm] = useState("term1");
   const [tab, setTab] = useState("marks");
@@ -132,6 +136,7 @@ export default function CbseReportStudio({
         ...res.report,
       });
       if (res.config) setConfig(res.config);
+      if (res.cbseConfig) setCbseConfig(res.cbseConfig);
       setVerificationUrl(res.verificationUrl || "");
       setDirty(false);
     } catch (e) {
@@ -200,12 +205,39 @@ export default function CbseReportStudio({
     );
   }
 
-  const rawSubjects = Array.isArray(config?.subjects) && config.subjects.length
-    ? config.subjects
-    : ["English", "Hindi", "Mathematics", "Science / EVS", "Social Science"];
+  const customClassSubjects = cbseConfig?.classSubjects?.[String(student.className)];
+  const rawSubjects =
+    Array.isArray(customClassSubjects) && customClassSubjects.length
+      ? customClassSubjects
+      : Array.isArray(config?.subjects) && config.subjects.length
+        ? config.subjects
+        : ["English", "Hindi", "Mathematics", "Science / EVS", "Social Science"];
   const subjects = rawSubjects.map((s) =>
     typeof s === "string" ? s : String(s?.name || s?.id || "Subject"),
   );
+
+  const coAreas =
+    Array.isArray(cbseConfig?.coAreas) && cbseConfig.coAreas.length
+      ? cbseConfig.coAreas
+      : CBSE_CO_AREAS;
+
+  const resolveComps = (tk) => {
+    const base = cbseConfig?.components?.[tk]?.length ? cbseConfig.components[tk] : CBSE_COMPONENTS;
+    const rule = (cbseConfig?.classRules || []).find(
+      (r) => Array.isArray(r.classes) && r.classes.includes(String(student.className)),
+    );
+    if (!rule) return base;
+    return base.map((c) => {
+      if (c.id === "pt" && Number.isFinite(Number(rule.ptMax))) return { ...c, max: Number(rule.ptMax) };
+      if (c.id === "nb" && Number.isFinite(Number(rule.nbMax))) return { ...c, max: Number(rule.nbMax) };
+      if (c.id === "se" && Number.isFinite(Number(rule.seMax))) return { ...c, max: Number(rule.seMax) };
+      if (c.id === "exam" && Number.isFinite(Number(rule.examMax))) return { ...c, max: Number(rule.examMax) };
+      return c;
+    });
+  };
+  const term1Comps = resolveComps("term1");
+  const term2Comps = resolveComps("term2");
+  const activeComps = term === "term1" ? term1Comps : term2Comps;
 
   const updateReport = (next) => {
     setReport(next);
@@ -311,11 +343,10 @@ export default function CbseReportStudio({
   let hasFailedSubject = false;
 
   const subjectRows = subjects.map((subj) => {
-    const t1 = calcTermSubject(report.marks?.term1?.[subj]);
-    const t2 = calcTermSubject(report.marks?.term2?.[subj]);
-    const termCount = (t1.hasAny ? 1 : 0) + (t2.hasAny ? 1 : 0);
+    const t1 = calcTermSubject(report.marks?.term1?.[subj], term1Comps);
+    const t2 = calcTermSubject(report.marks?.term2?.[subj], term2Comps);
     const subjTotal = Math.round((t1.total + t2.total) * 100) / 100;
-    const subjMax = termCount * 100;
+    const subjMax = (t1.hasAny ? t1.max : 0) + (t2.hasAny ? t2.max : 0);
     const pct = subjMax > 0 ? Math.round((subjTotal / subjMax) * 1000) / 10 : null;
     if (pct !== null && pct < 33) hasFailedSubject = true;
     grandObtained += subjTotal;
@@ -495,7 +526,7 @@ export default function CbseReportStudio({
                   <thead>
                     <tr>
                       <th>SUBJECT</th>
-                      {CBSE_COMPONENTS.map((c) => (
+                      {activeComps.map((c) => (
                         <th key={c.id} title={c.full}>
                           {c.label}
                           <small>/{c.max}</small>
@@ -508,11 +539,11 @@ export default function CbseReportStudio({
                   <tbody>
                     {subjects.map((subj) => {
                       const sm = report.marks?.[term]?.[subj] || {};
-                      const calc = calcTermSubject(sm);
+                      const calc = calcTermSubject(sm, activeComps);
                       return (
                         <tr key={subj}>
                           <td>{subj}</td>
-                          {CBSE_COMPONENTS.map((c) => (
+                          {activeComps.map((c) => (
                             <td key={c.id}>
                               <input
                                 type="text"
@@ -551,7 +582,7 @@ export default function CbseReportStudio({
                   </tr>
                 </thead>
                 <tbody>
-                  {CBSE_CO_AREAS.map((area) => (
+                  {coAreas.map((area) => (
                     <tr key={area}>
                       <td><b>{area}</b></td>
                       {["term1", "term2"].map((tk) => (
@@ -706,12 +737,12 @@ export default function CbseReportStudio({
 
                 {/* School Header */}
                 <div className="anv-cbse-head">
-                  <img src="/srps-crest-logo.jpg" alt="School Crest" className="anv-cbse-crest" />
+                  <img src={cbseConfig?.logoUrl || "/srps-crest-logo.jpg"} alt="School Crest" className="anv-cbse-crest" />
                   <div className="anv-cbse-head-center">
-                    <h2>SHREE RAM PUBLIC SCHOOL</h2>
-                    <p className="anv-cbse-addr">KANHRA- BADHRA (CHARKHI DADRI), HARYANA</p>
-                    <p className="anv-cbse-addr">AFFILIATED TO C.B.S.E. | AFFILIATION NO. : 532046</p>
-                    <p className="anv-cbse-addr">PH.NO. : +91-81999 91081-84 | EMAIL : SRPSKANHRA@GMAIL.COM</p>
+                    <h2>{cbseConfig?.schoolName || "SHREE RAM PUBLIC SCHOOL"}</h2>
+                    <p className="anv-cbse-addr">{cbseConfig?.addressLine || "KANHRA- BADHRA (CHARKHI DADRI), HARYANA"}</p>
+                    <p className="anv-cbse-addr">{cbseConfig?.affiliationLine || "AFFILIATED TO C.B.S.E. | AFFILIATION NO. : 532046"}</p>
+                    <p className="anv-cbse-addr">{cbseConfig?.contactLine || "PH.NO. : +91-81999 91081-84 | EMAIL : SRPSKANHRA@GMAIL.COM"}</p>
                   </div>
                 </div>
 
@@ -723,9 +754,9 @@ export default function CbseReportStudio({
 
                 <div className="anv-cbse-title-block">
                   <h1>
-                    <span className="anv-cbse-fleur">❧</span> Annual Progress Report <span className="anv-cbse-fleur">❧</span>
+                    <span className="anv-cbse-fleur">❧</span> {cbseConfig?.reportTitle || "Annual Progress Report"} <span className="anv-cbse-fleur">❧</span>
                   </h1>
-                  <div className="anv-cbse-session-line">ACADEMIC SESSION : {session}</div>
+                  <div className="anv-cbse-session-line">ACADEMIC SESSION : {cbseConfig?.sessionLabel || session}</div>
                 </div>
 
                 {/* Student Info + Passport Photo Box */}
@@ -795,7 +826,7 @@ export default function CbseReportStudio({
 
                 {/* Scholastic Report Table */}
                 <div className="anv-cbse-scholastic-wrap">
-                  <div className="anv-cbse-section-banner">SCHOLASTIC REPORT</div>
+                  <div className="anv-cbse-section-banner">{cbseConfig?.scholasticBanner || "SCHOLASTIC REPORT"}</div>
                   <table className="anv-cbse-table anv-cbse-scholastic-table">
                     <thead>
                       <tr>
@@ -807,17 +838,17 @@ export default function CbseReportStudio({
                       </tr>
                       <tr>
                         <th colSpan={3} className="th-t1-sub">INTERNAL ASSESSMENT</th>
-                        <th rowSpan={2} className="th-t1-sub">S.A-1<br />MM-80</th>
+                        <th rowSpan={2} className="th-t1-sub">{term1Comps[3]?.label || "S.A-1"}<br />MM-{term1Comps[3]?.max ?? 80}</th>
                         <th colSpan={3} className="th-t2-sub">INTERNAL ASSESSMENT</th>
-                        <th rowSpan={2} className="th-t2-sub">S.A-2<br />MM-80</th>
+                        <th rowSpan={2} className="th-t2-sub">{term2Comps[3]?.label || "S.A-2"}<br />MM-{term2Comps[3]?.max ?? 80}</th>
                       </tr>
                       <tr>
-                        <th className="th-t1-leaf">P.T<br />10</th>
-                        <th className="th-t1-leaf">N.B<br />05</th>
-                        <th className="th-t1-leaf">S.E<br />05</th>
-                        <th className="th-t2-leaf">P.T<br />10</th>
-                        <th className="th-t2-leaf">N.B<br />05</th>
-                        <th className="th-t2-leaf">S.E<br />05</th>
+                        {term1Comps.slice(0, 3).map((c) => (
+                          <th key={`t1-${c.id}`} className="th-t1-leaf">{c.label}<br />{String(c.max).padStart(2, "0")}</th>
+                        ))}
+                        {term2Comps.slice(0, 3).map((c) => (
+                          <th key={`t2-${c.id}`} className="th-t2-leaf">{c.label}<br />{String(c.max).padStart(2, "0")}</th>
+                        ))}
                       </tr>
                     </thead>
                     <tbody>
@@ -856,7 +887,7 @@ export default function CbseReportStudio({
                         </tr>
                       </thead>
                       <tbody>
-                        {CBSE_CO_AREAS.map((area) => (
+                        {coAreas.map((area) => (
                           <tr key={area}>
                             <td className="subj-col">{area.toUpperCase()}</td>
                             <td>{report.co?.term1?.[area] || ""}</td>
@@ -893,7 +924,7 @@ export default function CbseReportStudio({
                     <div className="anv-cbse-remarks-wrap">
                       <b>REMARKS :</b>
                       <div className="anv-cbse-remarks-box">
-                        {report.remarks || "Consistent progress throughout the academic session."}
+                        {report.remarks || cbseConfig?.defaultRemarks || "Consistent progress throughout the academic session."}
                       </div>
                     </div>
                   </div>
@@ -920,7 +951,7 @@ export default function CbseReportStudio({
                     </table>
 
                     <div className="anv-cbse-congrats-wrap">
-                      <div className="anv-cbse-congrats-title">Congratulations!</div>
+                      <div className="anv-cbse-congrats-title">{cbseConfig?.congratsText || "Congratulations!"}</div>
                       <div className="anv-cbse-promoted-line">
                         <b>Promoted To :</b>{" "}
                         <span>{report.promotedTo || getNextClass(student.className)}</span>
@@ -935,7 +966,7 @@ export default function CbseReportStudio({
                     {(report.teacherSignature || user?.signature) && (
                       <img src={report.teacherSignature || user.signature} alt="Teacher Signature" />
                     )}
-                    <span>CLASS TEACHER</span>
+                    <span>{cbseConfig?.teacherLabel || "CLASS TEACHER"}</span>
                   </div>
 
                   {qrDataUrl && (
@@ -950,7 +981,7 @@ export default function CbseReportStudio({
                     {config?.principalSignature && (
                       <img src={config.principalSignature} alt="Principal Signature" />
                     )}
-                    <span>PRINCIPAL</span>
+                    <span>{cbseConfig?.principalLabel || "PRINCIPAL"}</span>
                   </div>
                 </div>
               </div>
