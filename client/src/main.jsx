@@ -1954,6 +1954,9 @@ function Students({
       cancelled = true;
     };
   }, []);
+  const filterClasses = Array.from(
+    new Set([...classes, ...shown.map((s) => s.className).filter(Boolean)]),
+  );
   const filtered = shown.filter(
     (s) =>
       (!cls || s.className === cls) &&
@@ -2134,317 +2137,317 @@ function Students({
         </>
       )}
       <div className={!compact ? "anv-directory-layout" : ""}>
-      <section className="card directory">
-        <div className="filter-bar anv-filter-bar">
-          <label className="search-box">
-            <Search size={17} />
-            <input
-              placeholder="Search name, admission no. or house…"
-              value={q}
-              onChange={(e) => setQ(e.target.value)}
-            />
-          </label>
-          <div className="anv-filter-controls-row">
-            <select
-              aria-label="Filter class"
-              value={cls}
-              onChange={(e) => setCls(e.target.value)}
-            >
-              <option value="">Class</option>
-              {classes.map((c) => (
-                <option key={c} value={c}>
-                  {c}
-                </option>
-              ))}
-            </select>
-            {!compact && canManageStudents && hasStudentAction(user, "studentStatus") && (
+        <section className="card directory">
+          <div className="filter-bar anv-filter-bar">
+            <label className="search-box">
+              <Search size={17} />
+              <input
+                placeholder="Search name, admission no. or house…"
+                value={q}
+                onChange={(e) => setQ(e.target.value)}
+              />
+            </label>
+            <div className="anv-filter-controls-row">
               <select
-                aria-label="Filter student status"
-                value={status}
-                onChange={(e) => setStatus(e.target.value)}
+                aria-label="Filter class"
+                value={cls}
+                onChange={(e) => setCls(e.target.value)}
               >
-                <option value="active">Active</option>
-                <option value="disabled">Disabled</option>
+                <option value="">Class</option>
+                {filterClasses.map((c) => (
+                  <option key={c} value={c}>
+                    {c}
+                  </option>
+                ))}
               </select>
-            )}
-            <select
-              aria-label="Filter section"
-              value={sec}
-              onChange={(e) => setSec(e.target.value)}
-            >
-              <option value="">Section</option>
-              {sections.map((s) => (
-                <option key={s}>{s}</option>
-              ))}
-            </select>
-            <div className="view-mode-toggle" title="Switch layout view">
-              <button
-                type="button"
-                className={`view-toggle-btn ${viewMode === "list" ? "active" : ""}`}
-                onClick={() => setViewMode("list")}
-                title="List View"
-                aria-label="List View"
+              {!compact && canManageStudents && hasStudentAction(user, "studentStatus") && (
+                <select
+                  aria-label="Filter student status"
+                  value={status}
+                  onChange={(e) => setStatus(e.target.value)}
+                >
+                  <option value="active">Active</option>
+                  <option value="disabled">Disabled</option>
+                </select>
+              )}
+              <select
+                aria-label="Filter section"
+                value={sec}
+                onChange={(e) => setSec(e.target.value)}
               >
-                <List size={16} />
-              </button>
-              <button
-                type="button"
-                className={`view-toggle-btn ${viewMode === "grid" ? "active" : ""}`}
-                onClick={() => setViewMode("grid")}
-                title="3D Flip Book Grid View"
-                aria-label="3D Flip Book Grid View"
-              >
-                <LayoutGrid size={16} />
-              </button>
+                <option value="">Section</option>
+                {sections.map((s) => (
+                  <option key={s}>{s}</option>
+                ))}
+              </select>
+              <div className="view-mode-toggle" title="Switch layout view">
+                <button
+                  type="button"
+                  className={`view-toggle-btn ${viewMode === "list" ? "active" : ""}`}
+                  onClick={() => setViewMode("list")}
+                  title="List View"
+                  aria-label="List View"
+                >
+                  <List size={16} />
+                </button>
+                <button
+                  type="button"
+                  className={`view-toggle-btn ${viewMode === "grid" ? "active" : ""}`}
+                  onClick={() => setViewMode("grid")}
+                  title="3D Flip Book Grid View"
+                  aria-label="3D Flip Book Grid View"
+                >
+                  <LayoutGrid size={16} />
+                </button>
+              </div>
             </div>
           </div>
-        </div>
-        {viewMode === "list" ? (
-          <>
-          <div className="anv-mobile-student-cards">
-            {pagedStudents.map((s) => (
-              <div key={s._id} className="anv-mobile-student-card">
-                <div className="anv-msc-top">
-                  <div className="anv-msc-identity" onClick={() => open(s)} style={{ cursor: "pointer" }}>
-                    <div className="anv-msc-avatar">
-                      {s.photo ? <img src={s.photo} alt={s.name} /> : s.name?.slice(0, 1) || "S"}
-                    </div>
-                    <div className="anv-msc-title">
-                      <b>{s.name}</b>
-                      <div className="anv-msc-meta-pills">
-                        <span className="anv-msc-pill class-pill">
-                          Class {s.className} · {s.section}
-                        </span>
-                        <span className="anv-msc-pill adm-pill">
-                          #{s.admissionNo}
-                        </span>
+          {viewMode === "list" ? (
+            <>
+              <div className="anv-mobile-student-cards">
+                {pagedStudents.map((s) => (
+                  <div key={s._id} className="anv-mobile-student-card">
+                    <div className="anv-msc-top">
+                      <div className="anv-msc-identity" onClick={() => open(s)} style={{ cursor: "pointer" }}>
+                        <div className="anv-msc-avatar">
+                          {s.photo ? <img src={s.photo} alt={s.name} /> : s.name?.slice(0, 1) || "S"}
+                        </div>
+                        <div className="anv-msc-title">
+                          <b>{s.name}</b>
+                          <div className="anv-msc-meta-pills">
+                            <span className="anv-msc-pill class-pill">
+                              Class {s.className} · {s.section}
+                            </span>
+                            <span className="anv-msc-pill adm-pill">
+                              #{s.admissionNo}
+                            </span>
+                          </div>
+                        </div>
                       </div>
+                      <button type="button" className="anv-icon-btn anv-msc-go-btn" onClick={() => open(s)} title="Open report">
+                        <ArrowRight size={16} />
+                      </button>
+                    </div>
+                    <div className="anv-msc-actions">
+                      <button type="button" className="anv-msc-action-btn report-btn" onClick={() => open(s)}>
+                        <BookOpen size={14} /> <span>Report</span>
+                      </button>
+                      <button type="button" className="anv-msc-action-btn id-btn" onClick={() => setIdCardStudent(s)}>
+                        <QrCode size={14} /> <span>ID Card</span>
+                      </button>
+                      {hasStudentAction(user, "studentEdit") && (
+                        <button type="button" className="anv-msc-action-btn edit-btn" onClick={() => setEditing(s)}>
+                          <PenLine size={14} /> <span>Edit</span>
+                        </button>
+                      )}
                     </div>
                   </div>
-                  <button type="button" className="anv-icon-btn anv-msc-go-btn" onClick={() => open(s)} title="Open report">
-                    <ArrowRight size={16} />
-                  </button>
-                </div>
-                <div className="anv-msc-actions">
-                  <button type="button" className="anv-msc-action-btn report-btn" onClick={() => open(s)}>
-                    <BookOpen size={14} /> <span>Report</span>
-                  </button>
-                  <button type="button" className="anv-msc-action-btn id-btn" onClick={() => setIdCardStudent(s)}>
-                    <QrCode size={14} /> <span>ID Card</span>
-                  </button>
-                  {hasStudentAction(user, "studentEdit") && (
-                    <button type="button" className="anv-msc-action-btn edit-btn" onClick={() => setEditing(s)}>
-                      <PenLine size={14} /> <span>Edit</span>
-                    </button>
-                  )}
-                </div>
+                ))}
               </div>
-            ))}
-          </div>
-          <div className="table-scroll">
-            <table className="data-table">
-              <thead>
-                <tr>
-                  <th>STUDENT</th>
-                  <th>ADMISSION NO.</th>
-                  <th>CLASS & SECTION</th>
-                  <th>HOUSE</th>
-                  <th />
-                </tr>
-              </thead>
-              <tbody>
-                {pagedStudents.map((s) => (
-                  <tr key={s._id}>
-                    <td>
-                      <div className="student-cell">
-                        <span className="student-avatar">{s.name[0]}</span>
-                        <b>{s.name}</b>
-                        {!s.active && <span className="pill">Disabled</span>}
-                      </div>
-                    </td>
-                    <td>{s.admissionNo}</td>
-                    <td>
-                      Class {s.className}
-                      <span className="muted"> · {s.section}</span>
-                    </td>
-                    <td>
-                      {(() => {
-                        const badge = getHouseBadge(s.house);
-                        const HouseIcon = badge?.Icon;
-                        return (
-                          <span
-                            className={`house-pill house-icon-only ${badge?.className || ""}`}
-                            title={badge?.label || s.house || "Unassigned"}
-                            aria-label={badge?.label || s.house || "Unassigned"}
-                          >
-                            {HouseIcon ? (
-                              <HouseIcon size={17} aria-hidden="true" />
-                            ) : (
-                              <span aria-hidden="true">—</span>
+              <div className="table-scroll">
+                <table className="data-table">
+                  <thead>
+                    <tr>
+                      <th>STUDENT</th>
+                      <th>ADMISSION NO.</th>
+                      <th>CLASS & SECTION</th>
+                      <th>HOUSE</th>
+                      <th />
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {pagedStudents.map((s) => (
+                      <tr key={s._id}>
+                        <td>
+                          <div className="student-cell">
+                            <span className="student-avatar">{s.name[0]}</span>
+                            <b>{s.name}</b>
+                            {!s.active && <span className="pill">Disabled</span>}
+                          </div>
+                        </td>
+                        <td>{s.admissionNo}</td>
+                        <td>
+                          Class {s.className}
+                          <span className="muted"> · {s.section}</span>
+                        </td>
+                        <td>
+                          {(() => {
+                            const badge = getHouseBadge(s.house);
+                            const HouseIcon = badge?.Icon;
+                            return (
+                              <span
+                                className={`house-pill house-icon-only ${badge?.className || ""}`}
+                                title={badge?.label || s.house || "Unassigned"}
+                                aria-label={badge?.label || s.house || "Unassigned"}
+                              >
+                                {HouseIcon ? (
+                                  <HouseIcon size={17} aria-hidden="true" />
+                                ) : (
+                                  <span aria-hidden="true">—</span>
+                                )}
+                              </span>
+                            );
+                          })()}
+                        </td>
+                        <td>
+                          <div className="row-actions">
+                            {s.active && hasModule(user, "studio") && (
+                              <button
+                                className="icon-button open-studio-button"
+                                title={`Open ${s.name} in report studio`}
+                                aria-label={`Open ${s.name} in report studio`}
+                                onClick={() => open(s)}
+                              >
+                                <SquareArrowOutUpRight size={17} />
+                              </button>
                             )}
-                          </span>
-                        );
-                      })()}
-                    </td>
-                    <td>
-                      <div className="row-actions">
-                        {s.active && hasModule(user, "studio") && (
-                          <button
-                            className="icon-button open-studio-button"
-                            title={`Open ${s.name} in report studio`}
-                            aria-label={`Open ${s.name} in report studio`}
-                            onClick={() => open(s)}
-                          >
-                            <SquareArrowOutUpRight size={17} />
-                          </button>
-                        )}
-                        {s.active && (
-                          <button
-                            className="icon-button"
-                            title={`Print ID Card with QR for ${s.name}`}
-                            aria-label={`Print ID Card with QR for ${s.name}`}
-                            onClick={() => setIdCardStudent(s)}
-                          >
-                            <QrCode size={16} />
-                          </button>
-                        )}
-                        {canManageStudents && (
-                          <>
-                            {hasStudentAction(user, "studentEdit") && (
+                            {s.active && (
                               <button
                                 className="icon-button"
-                                title="Edit student"
-                                onClick={() => setEditing(s)}
+                                title={`Print ID Card with QR for ${s.name}`}
+                                aria-label={`Print ID Card with QR for ${s.name}`}
+                                onClick={() => setIdCardStudent(s)}
                               >
-                                <PenLine size={16} />
+                                <QrCode size={16} />
                               </button>
                             )}
-                            {hasStudentAction(user, "studentStatus") && (
-                              <button
-                                className={`icon-button student-status-icon ${s.active ? "disable" : "enable"}`}
-                                title={`${s.active ? "Disable" : "Enable"} ${s.name}`}
-                                aria-label={`${s.active ? "Disable" : "Enable"} ${s.name}`}
-                                disabled={statusBusy}
-                                onClick={() => toggleStatus(s)}
-                              >
-                                {s.active ? <Power size={17} /> : <CheckCircle2 size={17} />}
-                              </button>
+                            {canManageStudents && (
+                              <>
+                                {hasStudentAction(user, "studentEdit") && (
+                                  <button
+                                    className="icon-button"
+                                    title="Edit student"
+                                    onClick={() => setEditing(s)}
+                                  >
+                                    <PenLine size={16} />
+                                  </button>
+                                )}
+                                {hasStudentAction(user, "studentStatus") && (
+                                  <button
+                                    className={`icon-button student-status-icon ${s.active ? "disable" : "enable"}`}
+                                    title={`${s.active ? "Disable" : "Enable"} ${s.name}`}
+                                    aria-label={`${s.active ? "Disable" : "Enable"} ${s.name}`}
+                                    disabled={statusBusy}
+                                    onClick={() => toggleStatus(s)}
+                                  >
+                                    {s.active ? <Power size={17} /> : <CheckCircle2 size={17} />}
+                                  </button>
+                                )}
+                                {hasStudentAction(user, "studentDelete") && (
+                                  <button
+                                    className="icon-button danger"
+                                    title="Permanently delete student and all reports"
+                                    aria-label="Permanently delete student and all reports"
+                                    onClick={() => permanentlyDelete(s)}
+                                  >
+                                    <Trash2 size={16} />
+                                  </button>
+                                )}
+                              </>
                             )}
-                            {hasStudentAction(user, "studentDelete") && (
-                              <button
-                                className="icon-button danger"
-                                title="Permanently delete student and all reports"
-                                aria-label="Permanently delete student and all reports"
-                                onClick={() => permanentlyDelete(s)}
-                              >
-                                <Trash2 size={16} />
-                              </button>
-                            )}
-                          </>
-                        )}
-                        {(hasStudentAction(user, "studentWhatsapp") || hasStudentAction(user, "studentEmail")) && (
-                          <div className="report-delivery-actions">
-                            {hasStudentAction(user, "studentWhatsapp") && (
-                              <div style={{ display: "inline-flex", alignItems: "center", gap: 6 }}>
-                                <button
-                                  className={`icon-button whatsapp-icon-button ${reportStatuses[String(s._id)]?.published && s.active ? "ready" : "not-ready"}`}
-                                  title={
-                                    !s.active
-                                      ? "Enable student before sending report"
-                                      : reportStatuses[String(s._id)]?.published
-                                        ? `${reportStatuses[String(s._id)]?.sentAt ? "Resend" : "Send"} published report by WhatsApp`
-                                        : "Available after the report is published by administration"
-                                  }
-                                  aria-label={`WhatsApp report for ${s.name}${reportStatuses[String(s._id)]?.published ? "" : " (available after publication)"}`}
-                                  disabled={
-                                    !s.active ||
-                                    !reportStatuses[String(s._id)]?.published ||
-                                    whatsappBusyId === String(s._id)
-                                  }
-                                  onClick={() => sendStudentReport(s)}
-                                >
-                                  <WhatsAppIcon size={19} />
-                                </button>
-                                <WhatsAppDeliveryBadge statusObj={reportStatuses[String(s._id)]} compact />
+                            {(hasStudentAction(user, "studentWhatsapp") || hasStudentAction(user, "studentEmail")) && (
+                              <div className="report-delivery-actions">
+                                {hasStudentAction(user, "studentWhatsapp") && (
+                                  <div style={{ display: "inline-flex", alignItems: "center", gap: 6 }}>
+                                    <button
+                                      className={`icon-button whatsapp-icon-button ${reportStatuses[String(s._id)]?.published && s.active ? "ready" : "not-ready"}`}
+                                      title={
+                                        !s.active
+                                          ? "Enable student before sending report"
+                                          : reportStatuses[String(s._id)]?.published
+                                            ? `${reportStatuses[String(s._id)]?.sentAt ? "Resend" : "Send"} published report by WhatsApp`
+                                            : "Available after the report is published by administration"
+                                      }
+                                      aria-label={`WhatsApp report for ${s.name}${reportStatuses[String(s._id)]?.published ? "" : " (available after publication)"}`}
+                                      disabled={
+                                        !s.active ||
+                                        !reportStatuses[String(s._id)]?.published ||
+                                        whatsappBusyId === String(s._id)
+                                      }
+                                      onClick={() => sendStudentReport(s)}
+                                    >
+                                      <WhatsAppIcon size={19} />
+                                    </button>
+                                    <WhatsAppDeliveryBadge statusObj={reportStatuses[String(s._id)]} compact />
+                                  </div>
+                                )}
+                                {hasStudentAction(user, "studentEmail") && (
+                                  <button
+                                    className={`icon-button email-report-button ${reportStatuses[String(s._id)]?.published && s.active ? "ready" : "not-ready"}`}
+                                    title={!s.active ? "Enable student before sending report" : !s.email ? "Add parent/guardian email in Edit student" : reportStatuses[String(s._id)]?.published ? `${reportStatuses[String(s._id)]?.emailSentAt ? "Resend" : "Send"} published report by email` : "Available after the report is published"}
+                                    aria-label={`Email report for ${s.name}`}
+                                    disabled={!s.active || !s.email || !reportStatuses[String(s._id)]?.published || emailBusyId === String(s._id)}
+                                    onClick={() => sendStudentEmail(s)}
+                                  >
+                                    {emailBusyId === String(s._id) ? <Loader size={18} inline /> : <Mail size={18} />}
+                                  </button>
+                                )}
                               </div>
                             )}
-                            {hasStudentAction(user, "studentEmail") && (
-                              <button
-                                className={`icon-button email-report-button ${reportStatuses[String(s._id)]?.published && s.active ? "ready" : "not-ready"}`}
-                                title={!s.active ? "Enable student before sending report" : !s.email ? "Add parent/guardian email in Edit student" : reportStatuses[String(s._id)]?.published ? `${reportStatuses[String(s._id)]?.emailSentAt ? "Resend" : "Send"} published report by email` : "Available after the report is published"}
-                                aria-label={`Email report for ${s.name}`}
-                                disabled={!s.active || !s.email || !reportStatuses[String(s._id)]?.published || emailBusyId === String(s._id)}
-                                onClick={() => sendStudentEmail(s)}
-                              >
-                                {emailBusyId === String(s._id) ? <Loader size={18} inline /> : <Mail size={18} />}
-                              </button>
-                            )}
                           </div>
-                        )}
-                      </div>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-          </>
-        ) : (
-          <div className="students-book-grid">
-            {pagedStudents.map((s) => {
-              const classTeacher =
-                classTeachers.find((t) =>
-                  (t.assignments || []).some(
-                    (a) =>
-                      String(a.className || "").trim().toLowerCase() === String(s.className || "").trim().toLowerCase() &&
-                      String(a.section || "").trim().toLowerCase() === String(s.section || "").trim().toLowerCase(),
-                  ),
-                ) ||
-                (user.role === "teacher" &&
-                  (user.assignments || []).some(
-                    (a) =>
-                      String(a.className || "").trim().toLowerCase() === String(s.className || "").trim().toLowerCase() &&
-                      String(a.section || "").trim().toLowerCase() === String(s.section || "").trim().toLowerCase(),
-                  )
-                  ? user
-                  : user.role === "teacher"
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </>
+          ) : (
+            <div className="students-book-grid">
+              {pagedStudents.map((s) => {
+                const classTeacher =
+                  classTeachers.find((t) =>
+                    (t.assignments || []).some(
+                      (a) =>
+                        String(a.className || "").trim().toLowerCase() === String(s.className || "").trim().toLowerCase() &&
+                        String(a.section || "").trim().toLowerCase() === String(s.section || "").trim().toLowerCase(),
+                    ),
+                  ) ||
+                  (user.role === "teacher" &&
+                    (user.assignments || []).some(
+                      (a) =>
+                        String(a.className || "").trim().toLowerCase() === String(s.className || "").trim().toLowerCase() &&
+                        String(a.section || "").trim().toLowerCase() === String(s.section || "").trim().toLowerCase(),
+                    )
                     ? user
-                    : null);
+                    : user.role === "teacher"
+                      ? user
+                      : null);
 
-              return (
-                <StudentFlipBook
-                  key={s._id}
-                  student={s}
-                  session={session}
-                  reportStatus={reportStatuses[String(s._id)]}
-                  onOpen={() => open(s)}
-                  onEdit={() => setEditing(s)}
-                  onToggleStatus={() => toggleStatus(s)}
-                  onDelete={() => permanentlyDelete(s)}
-                  onIdCard={() => setIdCardStudent(s)}
-                  onWhatsApp={() => sendStudentReport(s)}
-                  onEmail={() => sendStudentEmail(s)}
-                  user={user}
-                  teacher={classTeacher}
-                  statusBusy={statusBusy}
-                  whatsappBusy={whatsappBusyId === String(s._id)}
-                  emailBusy={emailBusyId === String(s._id)}
-                />
-              );
-            })}
-          </div>
-        )}
-        {!filtered.length && <Empty text="No students found" />}
-        <Pagination
-          currentPage={safeCurrentPage}
-          totalItems={filtered.length}
-          pageSize={pageSize}
-          onPageChange={setCurrentPage}
-          onPageSizeChange={setPageSize}
-          pageSizeOptions={[10, 25, 50, 100]}
-          itemLabel="students"
-        />
-      </section>
+                return (
+                  <StudentFlipBook
+                    key={s._id}
+                    student={s}
+                    session={session}
+                    reportStatus={reportStatuses[String(s._id)]}
+                    onOpen={() => open(s)}
+                    onEdit={() => setEditing(s)}
+                    onToggleStatus={() => toggleStatus(s)}
+                    onDelete={() => permanentlyDelete(s)}
+                    onIdCard={() => setIdCardStudent(s)}
+                    onWhatsApp={() => sendStudentReport(s)}
+                    onEmail={() => sendStudentEmail(s)}
+                    user={user}
+                    teacher={classTeacher}
+                    statusBusy={statusBusy}
+                    whatsappBusy={whatsappBusyId === String(s._id)}
+                    emailBusy={emailBusyId === String(s._id)}
+                  />
+                );
+              })}
+            </div>
+          )}
+          {!filtered.length && <Empty text="No students found" />}
+          <Pagination
+            currentPage={safeCurrentPage}
+            totalItems={filtered.length}
+            pageSize={pageSize}
+            onPageChange={setCurrentPage}
+            onPageSizeChange={setPageSize}
+            pageSizeOptions={[10, 25, 50, 100]}
+            itemLabel="students"
+          />
+        </section>
       </div>
       {editing && (
         <StudentModal
