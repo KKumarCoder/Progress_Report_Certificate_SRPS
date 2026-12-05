@@ -8137,6 +8137,8 @@ function BulkReports({ students, config, user, toast }) {
     [photoCls, setPhotoCls] = useState("ALL"),
     [photoSec, setPhotoSec] = useState("ALL"),
     [photoFormat, setPhotoFormat] = useState("zip-original"),
+    [photoPage, setPhotoPage] = useState(1),
+    [photoPageSize, setPhotoPageSize] = useState(45),
     [photoBusy, setPhotoBusy] = useState(false),
     [photoProgress, setPhotoProgress] = useState(""),
     [session, setSession] = useState(config.session),
@@ -8233,13 +8235,13 @@ function BulkReports({ students, config, user, toast }) {
       {bulkMode === "photos" ? (
         <section className="card">
           <div className="filter-bar">
-            <select value={photoCls} onChange={(e) => setPhotoCls(e.target.value)} aria-label="Select class">
+            <select value={photoCls} onChange={(e) => { setPhotoCls(e.target.value); setPhotoPage(1); }} aria-label="Select class">
               <option value="ALL">All Classes</option>
               {classes.map((c) => (
                 <option key={c} value={c}>Class {c}</option>
               ))}
             </select>
-            <select value={photoSec} onChange={(e) => setPhotoSec(e.target.value)} aria-label="Select section">
+            <select value={photoSec} onChange={(e) => { setPhotoSec(e.target.value); setPhotoPage(1); }} aria-label="Select section">
               <option value="ALL">All Sections</option>
               {sections.map((s) => (
                 <option key={s} value={s}>{s}</option>
@@ -8275,41 +8277,57 @@ function BulkReports({ students, config, user, toast }) {
             )}
           </div>
 
-          {studentsWithPhotos.length > 0 ? (
-            <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(110px, 1fr))", gap: 10 }}>
-              {studentsWithPhotos.slice(0, 60).map((s) => (
-                <div
-                  key={s._id}
-                  style={{
-                    border: "1px solid var(--anv-border, #e2e8f0)",
-                    borderRadius: 10,
-                    padding: 8,
-                    textAlign: "center",
-                    display: "grid",
-                    gap: 4,
-                    background: "var(--anv-surface, #ffffff)",
-                  }}
-                >
-                  <img
-                    src={s.photo}
-                    alt={s.name}
-                    style={{ width: "100%", height: 84, objectFit: "cover", borderRadius: 6 }}
-                  />
-                  <b style={{ fontSize: 11.5 }}>{s.admissionNo}</b>
-                  <small style={{ fontSize: 10, opacity: 0.75, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
-                    {s.name}
-                  </small>
+          {(() => {
+            const totalPhotoPages = Math.max(1, Math.ceil(studentsWithPhotos.length / photoPageSize));
+            const safePhotoPage = Math.min(Math.max(1, photoPage), totalPhotoPages);
+            const pagedPhotos = studentsWithPhotos.slice(
+              (safePhotoPage - 1) * photoPageSize,
+              safePhotoPage * photoPageSize,
+            );
+            return studentsWithPhotos.length > 0 ? (
+              <>
+                <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(110px, 1fr))", gap: 10 }}>
+                  {pagedPhotos.map((s) => (
+                    <div
+                      key={s._id}
+                      style={{
+                        border: "1px solid var(--anv-border, #e2e8f0)",
+                        borderRadius: 10,
+                        padding: 8,
+                        textAlign: "center",
+                        display: "grid",
+                        gap: 4,
+                        background: "var(--anv-surface, #ffffff)",
+                      }}
+                    >
+                      <img
+                        src={s.photo}
+                        alt={s.name}
+                        style={{ width: "100%", height: 84, objectFit: "cover", borderRadius: 6 }}
+                      />
+                      <b style={{ fontSize: 11.5 }}>{s.admissionNo}</b>
+                      <small style={{ fontSize: 10, opacity: 0.75, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
+                        {s.name}
+                      </small>
+                    </div>
+                  ))}
                 </div>
-              ))}
-            </div>
-          ) : (
-            <Empty text="No student photos found for this class/section." />
-          )}
-          {studentsWithPhotos.length > 60 && (
-            <p style={{ marginTop: 10, fontSize: 12, opacity: 0.75 }}>
-              Showing first 60 previews. All {studentsWithPhotos.length} photos will be included in the download.
-            </p>
-          )}
+                <Pagination
+                  currentPage={safePhotoPage}
+                  totalItems={studentsWithPhotos.length}
+                  pageSize={photoPageSize}
+                  onPageChange={setPhotoPage}
+                  onPageSizeChange={(next) => {
+                    setPhotoPageSize(next);
+                    setPhotoPage(1);
+                  }}
+                  itemLabel="photos"
+                />
+              </>
+            ) : (
+              <Empty text="No student photos found for this class/section." />
+            );
+          })()}
         </section>
       ) : (
       <section className="card">
