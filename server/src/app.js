@@ -31,7 +31,7 @@ import path from "node:path";
 import { Readable } from "node:stream";
 import { pipeline } from "node:stream/promises";
 import { fileURLToPath } from "node:url";
-import { User, Student, Report, CbseReport, Setting, Session, Audit } from "./models.js";
+import { User, Student, Report, CbseReport, BoardMarksheet, Setting, Session, Audit } from "./models.js";
 import {
   DEFAULT_CONFIG,
   calculate,
@@ -495,6 +495,124 @@ app.post(
       session: report.session,
       summary,
     });
+  }),
+);
+function boardMarksheetToken(marksheetId) {
+  const secret = process.env.WA_LINK_SECRET || "srps_board_marksheet_fallback";
+  const payload = Buffer.from(
+    JSON.stringify({ id: String(marksheetId), exp: Date.now() + 15 * 60 * 1000 }),
+  ).toString("base64url");
+  const sig = createHmac("sha256", secret).update(payload).digest("base64url");
+  return `${payload}.${sig}`;
+}
+function verifyBoardMarksheetToken(token) {
+  const secret = process.env.WA_LINK_SECRET || "srps_board_marksheet_fallback";
+  const parts = String(token || "").split(".");
+  if (parts.length !== 2) throw fail(400, "Invalid download token");
+  const [payload, sig] = parts;
+  const expected = createHmac("sha256", secret).update(payload).digest("base64url");
+  if (sig !== expected) throw fail(403, "Invalid or tampered download link");
+  const data = JSON.parse(Buffer.from(payload, "base64url").toString("utf8"));
+  if (!data?.id || !data?.exp || Date.now() > data.exp) {
+    throw fail(410, "Download link expired. Please submit your details again.");
+  }
+  return data.id;
+}
+async function streamBoardMarksheetFile(doc, res, asAttachment = false) {
+  const disp = `${asAttachment ? "attachment" : "inline"}; filename="${encodeURIComponent(doc.fileName || "marksheet")}"`;
+  if (doc.publicId && process.env.CLOUDINARY_CLOUD_NAME && process.env.CLOUDINARY_API_KEY && process.env.CLOUDINARY_API_SECRET) {
+    const ext = doc.fileType === "pdf" ? "pdf" : (doc.fileName.split(".").pop() || "png").toLowerCase();
+    const downloadUrl = privateDownloadUrl({
+      publicId: doc.publicId,
+      resourceType: doc.fileType === "pdf" ? "raw" : "image",
+      format: ext,
+      ttlSeconds: 120,
+    });
+    const upstream = await fetch(downloadUrl);
+    if (!upstream.ok) throw fail(502, "Failed to fetch marksheet from storage");
+    const buf = Buffer.from(await upstream.arrayBuffer());
+    return res
+      .set({
+        "Content-Type": doc.mimeType || (doc.fileType === "pdf" ? "application/pdf" : "image/png"),
+        "Content-Disposition": disp,
+        "Cache-Control": "private, no-store",
+      })
+      .send(buf);
+  }
+  if (doc.localFile) {
+    const filePath = path.join(uploads, doc.localFile);
+    return res
+      .set({
+        "Content-Type": doc.mimeType || (doc.fileType === "pdf" ? "application/pdf" : "image/png"),
+        "Content-Disposition": disp,
+        "Cache-Control": "private, no-store",
+      })
+      .sendFile(filePath);
+  }
+  throw fail(404, "Marksheet file not found");
+}
+app.post(
+  "/api/public/board-marksheet",
+  rateLimit({ windowMs: 15 * 60 * 1000, limit: 30 }),
+  wrap(async (req, res) => {
+    res.set("Cache-Control", "no-store");
+    const { admissionNo, dob, session } = req.body || {};
+    if (
+      typeof admissionNo !== "string" ||
+      !admissionNo.trim() ||
+      typeof dob !== "string" ||
+      !/^\d{4}-\d{2}-\d{2}$/.test(dob) ||
+      typeof session !== "string" ||
+      !/^\d{4}-\d{2}$/.test(session)
+    ) {
+      throw fail(400, "Enter Admission No., Date of Birth (YYYY-MM-DD), and Session (e.g. 2026-27).");
+    }
+    const student = await Student.findOne({
+      admissionNo: admissionNo.trim(),
+      dob,
+      active: true,
+    }).lean();
+    if (!student) {
+      throw fail(404, "No student found matching this Admission No. and Date of Birth.");
+    }
+    const marksheet = await BoardMarksheet.findOne({
+      student: student._id,
+      session,
+    }).lean();
+    if (!marksheet) {
+      throw fail(404, `No CBSE Board Marksheet uploaded yet for Class ${student.className} (${session}).`);
+    }
+    const token = boardMarksheetToken(marksheet._id);
+    res.json({
+      student: {
+        name: student.name,
+        admissionNo: student.admissionNo,
+        className: student.className,
+        section: student.section,
+        fatherName: student.fatherName || "—",
+        motherName: student.motherName || "—",
+        photo: student.photo || null,
+      },
+      session,
+      marksheet: {
+        fileName: marksheet.fileName,
+        fileType: marksheet.fileType,
+        mimeType: marksheet.mimeType,
+        uploadedAt: marksheet.updatedAt || marksheet.createdAt,
+        previewUrl: `/api/public/board-marksheet/download/${token}`,
+        downloadUrl: `/api/public/board-marksheet/download/${token}?download=1`,
+      },
+    });
+  }),
+);
+app.get(
+  "/api/public/board-marksheet/download/:token",
+  rateLimit({ windowMs: 15 * 60 * 1000, limit: 60 }),
+  wrap(async (req, res) => {
+    const id = verifyBoardMarksheetToken(req.params.token);
+    const doc = await BoardMarksheet.findById(id).lean();
+    if (!doc) throw fail(404, "Marksheet not found");
+    return streamBoardMarksheetFile(doc, res, req.query.download === "1");
   }),
 );
 function reportLinkToken(studentId, session, revision) {
@@ -2514,6 +2632,108 @@ app.put(
     ).lean();
     await audit(req, "save-cbse-report", `${req.params.studentId}:${session}`);
     res.json({ report: saved });
+  }),
+);
+const boardMemory = multer({
+  storage: multer.memoryStorage(),
+  limits: { fileSize: 12 * 1024 * 1024, files: 1 },
+});
+app.get(
+  "/api/board-marksheets",
+  requireModule("cbse_studio"),
+  wrap(async (req, res) => {
+    const session = validSession(req.query.session || (await config()).session);
+    const query = { active: true, className: { $in: ["10", "12"] } };
+    const all = await Student.find(query).sort({ className: 1, section: 1, admissionNo: 1 }).lean();
+    const scoped = all.filter((s) => canAccess(req.user, s));
+    const docs = await BoardMarksheet.find({
+      student: { $in: scoped.map((s) => s._id) },
+      session,
+    }).lean();
+    const byStudent = Object.fromEntries(docs.map((d) => [String(d.student), d]));
+    res.json({
+      session,
+      items: scoped.map((s) => ({
+        student: s,
+        marksheet: byStudent[String(s._id)] || null,
+      })),
+    });
+  }),
+);
+app.post(
+  "/api/board-marksheets/:studentId/:session",
+  requireModule("cbse_studio"),
+  boardMemory.single("file"),
+  wrap(async (req, res) => {
+    const student = await accessible(req, req.params.studentId);
+    const session = validSession(req.params.session);
+    if (!req.file) throw fail(400, "Choose a PDF or image file");
+    const mime = String(req.file.mimetype || "").toLowerCase();
+    const isPdf = mime === "application/pdf" || /\.pdf$/i.test(req.file.originalname || "");
+    const isImg = /^image\/(png|jpe?g|webp)$/i.test(mime);
+    if (!isPdf && !isImg) throw fail(400, "Only PDF, JPG, PNG or WebP files are allowed");
+
+    const fileId = randomBytes(16).toString("hex");
+    const ext = isPdf ? "pdf" : mime.includes("png") ? "png" : mime.includes("webp") ? "webp" : "jpg";
+    const fileType = isPdf ? "pdf" : "image";
+    const safeAdm = String(student.admissionNo || student._id).replace(/[^a-zA-Z0-9_-]+/g, "_");
+    const fileName = `CBSE_${student.className}_${safeAdm}_${session}.${ext}`;
+
+    let publicId = "";
+    let localFile = "";
+    if (process.env.CLOUDINARY_CLOUD_NAME && process.env.CLOUDINARY_API_KEY && process.env.CLOUDINARY_API_SECRET) {
+      publicId = `srps/board_marksheets/${session}/${safeAdm}_${fileId}`;
+      await uploadAuthenticated({
+        bytes: req.file.buffer,
+        resourceType: isPdf ? "raw" : "image",
+        publicId,
+        format: ext,
+        assetFolder: `${CLOUDINARY_MEDIA_FOLDER}/board_marksheets`,
+      });
+    } else {
+      await fs.mkdir(uploads, { recursive: true });
+      localFile = `board_${fileId}.${ext}`;
+      await fs.writeFile(path.join(uploads, localFile), req.file.buffer);
+    }
+
+    const saved = await BoardMarksheet.findOneAndUpdate(
+      { student: student._id, session },
+      {
+        $set: {
+          className: student.className,
+          fileName,
+          fileType,
+          mimeType: isPdf ? "application/pdf" : mime || "image/jpeg",
+          publicId,
+          localFile,
+          uploadedBy: req.user._id,
+        },
+      },
+      { upsert: true, new: true, setDefaultsOnInsert: true },
+    ).lean();
+    await audit(req, "upload-board-marksheet", `${student.admissionNo}:${session}`);
+    res.json({ marksheet: saved });
+  }),
+);
+app.get(
+  "/api/board-marksheets/file/:id",
+  requireModule("cbse_studio"),
+  wrap(async (req, res) => {
+    const doc = await BoardMarksheet.findById(req.params.id).lean();
+    if (!doc) throw fail(404, "Marksheet not found");
+    await accessible(req, doc.student);
+    return streamBoardMarksheetFile(doc, res, req.query.download === "1");
+  }),
+);
+app.delete(
+  "/api/board-marksheets/:studentId/:session",
+  requireModule("cbse_studio"),
+  wrap(async (req, res) => {
+    await accessible(req, req.params.studentId);
+    const session = validSession(req.params.session);
+    await BoardMarksheet.findOneAndDelete({ student: req.params.studentId, session });
+    await audit(req, "delete-board-marksheet", `${req.params.studentId}:${session}`);
+    res.json({ ok: true });
   }),
 );
 app.put(

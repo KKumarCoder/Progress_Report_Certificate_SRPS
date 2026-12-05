@@ -135,6 +135,23 @@ const cbseReportSchema = new Schema(
 );
 cbseReportSchema.index({ student: 1, session: 1 }, { unique: true });
 export const CbseReport = model("CbseReport", cbseReportSchema);
+
+const boardMarksheetSchema = new Schema(
+  {
+    student: { type: Schema.Types.ObjectId, ref: "Student", required: true },
+    session: { type: String, required: true },
+    className: { type: String, required: true },
+    fileName: { type: String, required: true },
+    fileType: { type: String, enum: ["pdf", "image"], required: true },
+    mimeType: { type: String, required: true },
+    publicId: { type: String, default: "" },
+    localFile: { type: String, default: "" },
+    uploadedBy: { type: Schema.Types.ObjectId, ref: "User" },
+  },
+  { timestamps: true },
+);
+boardMarksheetSchema.index({ student: 1, session: 1 }, { unique: true });
+export const BoardMarksheet = model("BoardMarksheet", boardMarksheetSchema);
 export const Setting = model(
   "Setting",
   new Schema({

@@ -1,6 +1,8 @@
 import { PASSWORD_MIN, PASSWORD_MAX } from "../../shared/password-policy.js";
 import CbseReportStudio from "./CbseReportStudio.jsx";
 import CbseReportConfig from "./CbseReportConfig.jsx";
+import BoardMarksheets from "./BoardMarksheets.jsx";
+import PublicMarksheet from "./PublicMarksheet.jsx";
 import { exportStudentPhotos } from "./photoExport.js";
 import React, { useState, useEffect, useRef } from "react";
 import { createRoot } from "react-dom/client";
@@ -571,7 +573,7 @@ function App() {
   };
   const syncUrl = (id, targetUser = user, targetStudent = selected, replace = false) => {
     if (typeof window === "undefined") return;
-    if (window.location.pathname.startsWith("/verify/") || window.location.hash.startsWith("#reset-password=")) return;
+    if (window.location.pathname.startsWith("/verify/") || window.location.pathname === "/marksheet" || window.location.hash.startsWith("#reset-password=")) return;
     const nextPath = targetUser ? getPathForPage(id, targetUser.role, targetStudent) : "/login";
     if (window.location.pathname !== nextPath) {
       const state = { page: id, studentId: targetStudent?._id || null };
@@ -775,6 +777,9 @@ function App() {
     setSelected(null);
     syncUrl("login", null, null, true);
   }
+  if (typeof window !== "undefined" && window.location.pathname === "/marksheet") {
+    return <PublicMarksheet />;
+  }
   const verifyMatch = window.location.pathname.match(
     /^\/verify\/([a-f0-9]{24})\/(\d{4}-\d{2})\/([a-f0-9]{16})/i,
   );
@@ -959,7 +964,7 @@ function App() {
                 </div>
               );
             }
-            if (id === "cbse_studio" && ["admin", "principal"].includes(user.role)) {
+            if (id === "cbse_studio") {
               const isCbseActive = page === "cbse_studio";
               return (
                 <div key={id} className="nav-group">
@@ -1008,21 +1013,39 @@ function App() {
                         <span className="nav-sub-label">CBSE Report Studio</span>
                       </button>
                       <button
-                        className={`nav-sub-btn ${isCbseActive && cbseSubTab === "configure" ? "active" : ""}`}
+                        className={`nav-sub-btn ${isCbseActive && cbseSubTab === "board" ? "active" : ""}`}
                         onClick={() => {
-                          setCbseSubTab("configure");
+                          setCbseSubTab("board");
                           setSelected(null);
                           setPage("cbse_studio");
                           if (collapsed) setCbseMenuOpen(false);
                           if (window.innerWidth <= 800) setSidebar(false);
                         }}
-                        title="Configure your Report"
+                        title="Board Marksheets (10 & 12)"
                       >
                         <span className="nav-sub-icon-pill">
-                          <SlidersHorizontal size={14} />
+                          <Upload size={14} />
                         </span>
-                        <span className="nav-sub-label">Configure your Report</span>
+                        <span className="nav-sub-label">Board Marksheets (10 &amp; 12)</span>
                       </button>
+                      {["admin", "principal"].includes(user.role) && (
+                        <button
+                          className={`nav-sub-btn ${isCbseActive && cbseSubTab === "configure" ? "active" : ""}`}
+                          onClick={() => {
+                            setCbseSubTab("configure");
+                            setSelected(null);
+                            setPage("cbse_studio");
+                            if (collapsed) setCbseMenuOpen(false);
+                            if (window.innerWidth <= 800) setSidebar(false);
+                          }}
+                          title="Configure your Report"
+                        >
+                          <span className="nav-sub-icon-pill">
+                            <SlidersHorizontal size={14} />
+                          </span>
+                          <span className="nav-sub-label">Configure your Report</span>
+                        </button>
+                      )}
                     </div>
                   )}
                 </div>
@@ -1298,6 +1321,13 @@ function App() {
             />
           )}
 
+          {page === "cbse_studio" && cbseSubTab === "board" && (
+            <BoardMarksheets
+              config={config}
+              toast={toast}
+            />
+          )}
+
           {page === "cbse_studio" && cbseSubTab === "configure" && (
             <CbseReportConfig
               masters={masters}
@@ -1306,7 +1336,7 @@ function App() {
             />
           )}
 
-          {page === "cbse_studio" && cbseSubTab !== "configure" &&
+          {page === "cbse_studio" && cbseSubTab === "studio" &&
             (selected ? (
               <CbseReportStudio
                 key={`cbse-${selected._id}`}

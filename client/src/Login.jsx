@@ -533,6 +533,20 @@ export default function Login({ onLogin }) {
                 </span>
                 <ArrowRight size={18} />
               </button>
+              <a
+                href="/marksheet"
+                className="anv-student-link"
+                style={{ textDecoration: "none", marginTop: 8 }}
+              >
+                <span className="anv-student-icon">
+                  <GraduationCap size={22} />
+                </span>
+                <span>
+                  <strong>Class 10 &amp; 12 Board Marksheet</strong>
+                  <small>Download original CBSE marksheet (Adm No. + DOB)</small>
+                </span>
+                <ArrowRight size={18} />
+              </a>
               {!studentMode && (
                 <button
                   className="anv-demo"
