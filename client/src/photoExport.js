@@ -101,7 +101,10 @@ export function triggerDownload(blobOrUrl, filename) {
 }
 
 async function fetchImageBytes(photoUrl) {
-  const res = await fetch(photoUrl, { credentials: "include" });
+  const url = photoUrl.startsWith("/api/files/") && !photoUrl.includes("proxy=1")
+    ? `${photoUrl}${photoUrl.includes("?") ? "&" : "?"}proxy=1`
+    : photoUrl;
+  const res = await fetch(url, { credentials: "include" });
   if (!res.ok) throw new Error(`Failed to fetch photo (${res.status})`);
   const blob = await res.blob();
   const buf = await blob.arrayBuffer();

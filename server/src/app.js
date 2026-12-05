@@ -1692,6 +1692,17 @@ app.get(
       const student = await Student.findOne({ photo: url });
       if (student && !canAccess(req.user, student)) throw fail(403, "Not your class");
       const downloadUrl = privateDownloadUrl({ publicId: mediaPublicId(url), resourceType: "image", format: "png", ttlSeconds: 120 });
+      if (req.query.proxy === "1") {
+        const upstream = await fetch(downloadUrl);
+        if (!upstream.ok) throw fail(502, "Failed to load media from storage");
+        const buf = Buffer.from(await upstream.arrayBuffer());
+        return res
+          .set({
+            "Content-Type": upstream.headers.get("content-type") || "image/png",
+            "Cache-Control": "private, max-age=120",
+          })
+          .send(buf);
+      }
       return res.set({ "Cache-Control": "private, no-store", "Referrer-Policy": "no-referrer" }).redirect(302, downloadUrl);
     }
     if (!/^[a-f0-9]{36}\.png$/.test(req.params.name))
