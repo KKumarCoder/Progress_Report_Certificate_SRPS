@@ -4788,3 +4788,29 @@ html.dark-theme .anv-cbse-final-btn.locked {
     grid-template-columns: 1fr;
   }
 }
+
+.anv-cbse-zoom-bar {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.anv-cbse-zoom-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 8px;
+  border: 1px solid var(--anv-border, #cbd5e1);
+  background: var(--anv-surface, #ffffff);
+  color: var(--anv-text, #0f172a);
+  cursor: pointer;
+  transition: transform 0.14s ease, border-color 0.14s ease, background 0.14s ease;
+}
+
+.anv-cbse-zoom-btn:hover {
+  transform: translateY(-1px);
+  border-color: #13465f;
+  background: rgba(19, 70, 95, 0.06);
+}

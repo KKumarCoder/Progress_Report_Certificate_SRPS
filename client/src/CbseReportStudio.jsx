@@ -8,11 +8,14 @@ import {
   Lock,
   PenLine,
   Printer,
+  RotateCcw,
   Save,
   Search,
   Send,
   TrendingUp,
   X,
+  ZoomIn,
+  ZoomOut,
 } from "lucide-react";
 import { api } from "./api.js";
 import { getNextClass } from "../../shared/report-template.js";
@@ -105,6 +108,7 @@ export default function CbseReportStudio({
   const canvasRef = useRef(null);
   const [previewScale, setPreviewScale] = useState(1);
   const [sheetHeight, setSheetHeight] = useState(0);
+  const [zoom, setZoom] = useState(null);
 
   useEffect(() => {
     onDirty?.(dirty);
@@ -119,7 +123,15 @@ export default function CbseReportStudio({
     };
     document.addEventListener("mousedown", handleOutside);
     document.addEventListener("touchstart", handleOutside);
-    return () => {
+    const effectiveScale = zoom !== null ? zoom / 100 : previewScale;
+  const displayZoomPct = Math.round(effectiveScale * 100);
+  const stepZoom = (delta) => {
+    const base = zoom !== null ? zoom : Math.round(previewScale * 100);
+    const next = Math.min(150, Math.max(40, base + delta));
+    setZoom(next);
+  };
+
+  return () => {
       document.removeEventListener("mousedown", handleOutside);
       document.removeEventListener("touchstart", handleOutside);
     };
@@ -167,7 +179,15 @@ export default function CbseReportStudio({
         if (active) setQrDataUrl(url);
       })
       .catch(() => {});
-    return () => {
+    const effectiveScale = zoom !== null ? zoom / 100 : previewScale;
+  const displayZoomPct = Math.round(effectiveScale * 100);
+  const stepZoom = (delta) => {
+    const base = zoom !== null ? zoom : Math.round(previewScale * 100);
+    const next = Math.min(150, Math.max(40, base + delta));
+    setZoom(next);
+  };
+
+  return () => {
       active = false;
     };
   }, [verificationUrl]);
@@ -188,11 +208,27 @@ export default function CbseReportStudio({
     const ro = new ResizeObserver(updateScale);
     if (canvasRef.current) ro.observe(canvasRef.current);
     if (previewRef.current) ro.observe(previewRef.current);
-    return () => ro.disconnect();
+    const effectiveScale = zoom !== null ? zoom / 100 : previewScale;
+  const displayZoomPct = Math.round(effectiveScale * 100);
+  const stepZoom = (delta) => {
+    const base = zoom !== null ? zoom : Math.round(previewScale * 100);
+    const next = Math.min(150, Math.max(40, base + delta));
+    setZoom(next);
+  };
+
+  return () => ro.disconnect();
   }, [loaded, student?._id]);
 
   if (!student) {
-    return (
+    const effectiveScale = zoom !== null ? zoom / 100 : previewScale;
+  const displayZoomPct = Math.round(effectiveScale * 100);
+  const stepZoom = (delta) => {
+    const base = zoom !== null ? zoom : Math.round(previewScale * 100);
+    const next = Math.min(150, Math.max(40, base + delta));
+    setZoom(next);
+  };
+
+  return (
       <div className="empty-state">
         <Award size={40} />
         <h3>No student selected</h3>
@@ -202,7 +238,15 @@ export default function CbseReportStudio({
   }
 
   if (!loaded || !report) {
-    return (
+    const effectiveScale = zoom !== null ? zoom / 100 : previewScale;
+  const displayZoomPct = Math.round(effectiveScale * 100);
+  const stepZoom = (delta) => {
+    const base = zoom !== null ? zoom : Math.round(previewScale * 100);
+    const next = Math.min(150, Math.max(40, base + delta));
+    setZoom(next);
+  };
+
+  return (
       <div className="loading-screen">
         <p style={{ fontWeight: 700, color: "var(--anv-text-muted)" }}>Loading CBSE Report Studio…</p>
       </div>
@@ -387,6 +431,14 @@ export default function CbseReportStudio({
 
   const sessions = [...new Set([baseConfig?.session || "2026-27", "2025-26", "2026-27"])];
 
+  const effectiveScale = zoom !== null ? zoom / 100 : previewScale;
+  const displayZoomPct = Math.round(effectiveScale * 100);
+  const stepZoom = (delta) => {
+    const base = zoom !== null ? zoom : Math.round(previewScale * 100);
+    const next = Math.min(150, Math.max(40, base + delta));
+    setZoom(next);
+  };
+
   return (
     <div className="cbse-studio-root">
       <div className="studio-heading">
@@ -434,7 +486,15 @@ export default function CbseReportStudio({
                     .filter((s) => {
                       const q = pickerQuery.trim().toLowerCase();
                       if (!q) return true;
-                      return (
+                      const effectiveScale = zoom !== null ? zoom / 100 : previewScale;
+  const displayZoomPct = Math.round(effectiveScale * 100);
+  const stepZoom = (delta) => {
+    const base = zoom !== null ? zoom : Math.round(previewScale * 100);
+    const next = Math.min(150, Math.max(40, base + delta));
+    setZoom(next);
+  };
+
+  return (
                         String(s.name || "").toLowerCase().includes(q) ||
                         String(s.admissionNo || "").toLowerCase().includes(q) ||
                         String(s.className || "").toLowerCase().includes(q)
@@ -556,7 +616,15 @@ export default function CbseReportStudio({
                     {subjects.map((subj) => {
                       const sm = report.marks?.[term]?.[subj] || {};
                       const calc = calcTermSubject(sm, activeComps);
-                      return (
+                      const effectiveScale = zoom !== null ? zoom / 100 : previewScale;
+  const displayZoomPct = Math.round(effectiveScale * 100);
+  const stepZoom = (delta) => {
+    const base = zoom !== null ? zoom : Math.round(previewScale * 100);
+    const next = Math.min(150, Math.max(40, base + delta));
+    setZoom(next);
+  };
+
+  return (
                         <tr key={subj}>
                           <td>{subj}</td>
                           {activeComps.map((c) => (
@@ -816,16 +884,63 @@ export default function CbseReportStudio({
               <b>CBSE Official Preview</b>
               <small>A4 Standard CBSE Layout</small>
             </div>
+            <div className="preview-controls anv-cbse-zoom-bar">
+              <button
+                type="button"
+                className="anv-cbse-zoom-btn"
+                onClick={() => stepZoom(-10)}
+                title="Zoom out"
+                aria-label="Zoom out"
+              >
+                <ZoomOut size={15} />
+              </button>
+              <select
+                value={zoom === null ? "fit" : String(zoom)}
+                onChange={(e) => setZoom(e.target.value === "fit" ? null : Number(e.target.value))}
+                aria-label="Preview zoom"
+              >
+                <option value="fit">Fit ({Math.round(previewScale * 100)}%)</option>
+                {[50, 60, 75, 85, 100, 125, 150].map((n) => (
+                  <option key={n} value={n}>
+                    {n}%
+                  </option>
+                ))}
+              </select>
+              <button
+                type="button"
+                className="anv-cbse-zoom-btn"
+                onClick={() => stepZoom(10)}
+                title="Zoom in"
+                aria-label="Zoom in"
+              >
+                <ZoomIn size={15} />
+              </button>
+              {zoom !== null && (
+                <button
+                  type="button"
+                  className="anv-cbse-zoom-btn"
+                  onClick={() => setZoom(null)}
+                  title={`Reset to Fit (${displayZoomPct}%)`}
+                  aria-label="Reset zoom"
+                >
+                  <RotateCcw size={14} />
+                </button>
+              )}
+            </div>
           </div>
 
-          <div className="preview-canvas" ref={canvasRef}>
+          <div
+            className="preview-canvas"
+            ref={canvasRef}
+            style={effectiveScale > previewScale ? { overflowX: "auto" } : undefined}
+          >
             <div
               className="anv-cbse-scale-stage"
               style={
-                previewScale < 1
+                effectiveScale !== 1
                   ? {
-                      width: `${Math.round(780 * previewScale)}px`,
-                      height: sheetHeight ? `${Math.ceil(sheetHeight * previewScale)}px` : "auto",
+                      width: `${Math.round(780 * effectiveScale)}px`,
+                      height: sheetHeight ? `${Math.ceil(sheetHeight * effectiveScale)}px` : "auto",
                       margin: "0 auto",
                       overflow: "hidden",
                     }
@@ -836,11 +951,11 @@ export default function CbseReportStudio({
                 ref={previewRef}
                 className="anv-cbse-sheet"
                 style={
-                  previewScale < 1
+                  effectiveScale !== 1
                     ? {
                         width: "780px",
                         minWidth: "780px",
-                        transform: `scale(${previewScale})`,
+                        transform: `scale(${effectiveScale})`,
                         transformOrigin: "top left",
                       }
                     : undefined
@@ -978,7 +1093,15 @@ export default function CbseReportStudio({
                       {subjectRows.map((row) => {
                         const m1 = report.marks?.term1?.[row.subj] || {};
                         const m2 = report.marks?.term2?.[row.subj] || {};
-                        return (
+                        const effectiveScale = zoom !== null ? zoom / 100 : previewScale;
+  const displayZoomPct = Math.round(effectiveScale * 100);
+  const stepZoom = (delta) => {
+    const base = zoom !== null ? zoom : Math.round(previewScale * 100);
+    const next = Math.min(150, Math.max(40, base + delta));
+    setZoom(next);
+  };
+
+  return (
                           <tr key={row.subj}>
                             <td className="subj-col">{row.subj}</td>
                             <td>{m1.pt || ""}</td>
