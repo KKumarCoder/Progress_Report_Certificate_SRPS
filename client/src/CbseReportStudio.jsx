@@ -962,17 +962,6 @@ export default function CbseReportStudio({
                 }
               >
               <div className="anv-cbse-inner-frame">
-                {/* Subtle Center Watermark: Flame + Open Book */}
-                <div className="anv-cbse-watermark" aria-hidden="true">
-                  <svg viewBox="0 0 260 260" fill="none" xmlns="http://www.w3.org/2000/svg">
-                    <path d="M126 24C104 68 88 112 96 154C112 132 126 102 126 24Z" fill="#7c96a6" />
-                    <path d="M142 36C122 86 120 132 136 164C154 134 162 96 142 36Z" fill="#9fb2bd" />
-                    <path d="M168 82C150 112 146 142 152 164C168 144 176 116 168 82Z" fill="#c9a462" />
-                    <path d="M44 166C76 154 106 158 130 174C154 158 184 154 216 166V214C184 202 154 206 130 222C106 206 76 202 44 214V166Z" fill="#c9a462" />
-                    <path d="M130 174V222" stroke="#8a6d3b" strokeWidth="3" />
-                  </svg>
-                </div>
-
                 {/* School Header */}
                 <div className="anv-cbse-head">
                   <img src={cbseConfig?.logoUrl || "/srps-crest-logo.jpg"} alt="School Crest" className="anv-cbse-crest" />
