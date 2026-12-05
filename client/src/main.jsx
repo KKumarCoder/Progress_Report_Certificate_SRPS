@@ -586,7 +586,9 @@ function App() {
     if (id !== "students" && id !== "masters") {
       setStudentsMenuOpen(false);
     }
-    if (id !== "cbse_studio") {
+    if (id === "cbse_studio") {
+      setCbseSubTab("studio");
+    } else {
       setCbseMenuOpen(false);
     }
     if (window.innerWidth <= 768) setSidebar(false);

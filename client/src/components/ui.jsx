@@ -148,7 +148,12 @@ export function MobileBottomNav({
   const items = [
     { id: "dashboard", label: "Home", Icon: Home, show: canOpenPage(user, "dashboard") },
     { id: "students", label: "Students", Icon: Users, show: canOpenPage(user, "students") },
-    { id: "studio", label: "Marks", Icon: BookOpen, show: canOpenPage(user, "studio") },
+    {
+      id: canOpenPage(user, "cbse_studio") ? "cbse_studio" : "studio",
+      label: "Marks",
+      Icon: BookOpen,
+      show: canOpenPage(user, "cbse_studio") || canOpenPage(user, "studio"),
+    },
     {
       id: canOpenPage(user, "review") ? "review" : "bulk",
       label: "Reports",
