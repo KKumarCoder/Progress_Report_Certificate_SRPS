@@ -463,69 +463,122 @@ export default function CbseReportConfig({ masters, config, toast }) {
 
           <div className="anv-cbse-cfg-card">
             <div className="anv-cbse-cfg-card-head-row">
-              <div className="anv-cbse-cfg-card-head">
-                <h3>Class-Wise SA / FA Marks Rules (Custom Class Ranges)</h3>
+              <div className="anv-cbse-cfg-card-head" style={{ marginBottom: 0 }}>
+                <h3>Class-Wise SA / FA Marks Rules</h3>
                 <span>Override default component max marks for specific classes (e.g. Balvatika or Classes 1–5).</span>
               </div>
-              <button type="button" className="anv-cbse-cfg-btn-outline" onClick={addRule}>
+              <button type="button" className="anv-cbse-cfg-btn-accent" onClick={addRule}>
                 <Plus size={15} />
-                <span>Add Rule</span>
+                <span>Add New Rule</span>
               </button>
             </div>
 
             {(cfg.classRules || []).length === 0 ? (
-              <div className="anv-cbse-cfg-empty">
+              <div className="anv-cbse-cfg-empty" style={{ marginTop: 14 }}>
                 No custom class rules yet. Default Term I &amp; II limits apply to all classes.
               </div>
             ) : (
-              <div className="anv-cbse-cfg-rules-list">
-                {(cfg.classRules || []).map((rule, idx) => (
-                  <div key={rule.id || idx} className="anv-cbse-cfg-rule-card">
-                    <div className="anv-cbse-cfg-rule-top">
-                      <input
-                        value={rule.label || ""}
-                        onChange={(e) => updateRule(idx, { label: e.target.value })}
-                        placeholder="Rule name (e.g. Primary Classes 1–5)"
-                      />
-                      <button type="button" className="anv-cbse-cfg-btn-danger" onClick={() => removeRule(idx)} title="Delete rule">
-                        <Trash2 size={15} />
-                      </button>
+              <div className="anv-cbse-cfg-rules-list" style={{ marginTop: 14 }}>
+                {(cfg.classRules || []).map((rule, idx) => {
+                  const ruleTotal =
+                    (Number(rule.ptMax) || 0) +
+                    (Number(rule.nbMax) || 0) +
+                    (Number(rule.seMax) || 0) +
+                    (Number(rule.examMax) || 0);
+                  const prePrimary = allClasses.filter((c) => /balvatika/i.test(c));
+                  const numbered = allClasses.filter((c) => !/balvatika/i.test(c));
+                  return (
+                    <div key={rule.id || idx} className="anv-cbse-cfg-rule-card">
+                      <div className="anv-cbse-cfg-rule-header">
+                        <span className="anv-cbse-cfg-rule-badge">Rule #{idx + 1}</span>
+                        <span className="anv-cbse-cfg-rule-total">Total: {ruleTotal} Marks</span>
+                        <button
+                          type="button"
+                          className="anv-cbse-cfg-btn-danger"
+                          onClick={() => removeRule(idx)}
+                          title="Delete rule"
+                          style={{ marginLeft: "auto" }}
+                        >
+                          <Trash2 size={15} />
+                        </button>
+                      </div>
+
+                      <label className="anv-cbse-cfg-field">
+                        <span>Rule Name</span>
+                        <input
+                          value={rule.label || ""}
+                          onChange={(e) => updateRule(idx, { label: e.target.value })}
+                          placeholder="e.g. Primary Classes 1–5"
+                        />
+                      </label>
+
+                      <div className="anv-cbse-cfg-rule-sec">
+                        <div className="anv-cbse-cfg-rule-sec-head">
+                          <span>APPLICABLE CLASSES</span>
+                          <b>{(rule.classes || []).length} selected</b>
+                        </div>
+                        {prePrimary.length > 0 && (
+                          <div className="anv-cbse-cfg-class-grid pre">
+                            {prePrimary.map((c) => {
+                              const active = (rule.classes || []).includes(c);
+                              return (
+                                <button
+                                  key={c}
+                                  type="button"
+                                  className={`anv-cbse-cfg-pill ${active ? "active" : ""}`}
+                                  onClick={() => toggleRuleClass(idx, c)}
+                                >
+                                  {c}
+                                </button>
+                              );
+                            })}
+                          </div>
+                        )}
+                        {numbered.length > 0 && (
+                          <div className="anv-cbse-cfg-class-grid">
+                            {numbered.map((c) => {
+                              const active = (rule.classes || []).includes(c);
+                              return (
+                                <button
+                                  key={c}
+                                  type="button"
+                                  className={`anv-cbse-cfg-pill ${active ? "active" : ""}`}
+                                  onClick={() => toggleRuleClass(idx, c)}
+                                >
+                                  {c}
+                                </button>
+                              );
+                            })}
+                          </div>
+                        )}
+                      </div>
+
+                      <div className="anv-cbse-cfg-rule-sec">
+                        <div className="anv-cbse-cfg-rule-sec-head">
+                          <span>MAX MARKS PER TERM</span>
+                        </div>
+                        <div className="anv-cbse-cfg-rule-limits">
+                          <label className="anv-cbse-cfg-field">
+                            <span>P.T Max</span>
+                            <input type="number" value={rule.ptMax ?? 10} onChange={(e) => updateRule(idx, { ptMax: Number(e.target.value) || 0 })} />
+                          </label>
+                          <label className="anv-cbse-cfg-field">
+                            <span>N.B Max</span>
+                            <input type="number" value={rule.nbMax ?? 5} onChange={(e) => updateRule(idx, { nbMax: Number(e.target.value) || 0 })} />
+                          </label>
+                          <label className="anv-cbse-cfg-field">
+                            <span>S.E Max</span>
+                            <input type="number" value={rule.seMax ?? 5} onChange={(e) => updateRule(idx, { seMax: Number(e.target.value) || 0 })} />
+                          </label>
+                          <label className="anv-cbse-cfg-field">
+                            <span>Exam (SA) Max</span>
+                            <input type="number" value={rule.examMax ?? 80} onChange={(e) => updateRule(idx, { examMax: Number(e.target.value) || 0 })} />
+                          </label>
+                        </div>
+                      </div>
                     </div>
-                    <div className="anv-cbse-cfg-class-pills">
-                      {allClasses.map((c) => {
-                        const active = (rule.classes || []).includes(c);
-                        return (
-                          <button
-                            key={c}
-                            type="button"
-                            className={`anv-cbse-cfg-pill ${active ? "active" : ""}`}
-                            onClick={() => toggleRuleClass(idx, c)}
-                          >
-                            {c}
-                          </button>
-                        );
-                      })}
-                    </div>
-                    <div className="anv-cbse-cfg-rule-limits">
-                      <label className="anv-cbse-cfg-field">
-                        <span>P.T Max</span>
-                        <input type="number" value={rule.ptMax ?? 10} onChange={(e) => updateRule(idx, { ptMax: Number(e.target.value) || 0 })} />
-                      </label>
-                      <label className="anv-cbse-cfg-field">
-                        <span>N.B Max</span>
-                        <input type="number" value={rule.nbMax ?? 5} onChange={(e) => updateRule(idx, { nbMax: Number(e.target.value) || 0 })} />
-                      </label>
-                      <label className="anv-cbse-cfg-field">
-                        <span>S.E Max</span>
-                        <input type="number" value={rule.seMax ?? 5} onChange={(e) => updateRule(idx, { seMax: Number(e.target.value) || 0 })} />
-                      </label>
-                      <label className="anv-cbse-cfg-field">
-                        <span>Exam (SA) Max</span>
-                        <input type="number" value={rule.examMax ?? 80} onChange={(e) => updateRule(idx, { examMax: Number(e.target.value) || 0 })} />
-                      </label>
-                    </div>
-                  </div>
-                ))}
+                  );
+                })}
               </div>
             )}
           </div>

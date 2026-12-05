@@ -4402,3 +4402,109 @@ html.dark-theme .anv-cbse-cfg-tab.active .anv-cbse-cfg-tab-icon {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
+
+.anv-cbse-cfg-btn-accent {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  padding: 9px 16px;
+  border-radius: 10px;
+  border: 1px solid #0f3d56;
+  background: linear-gradient(135deg, #13465f 0%, #1b6587 100%);
+  color: #ffffff;
+  font-weight: 800;
+  font-size: 12.5px;
+  cursor: pointer;
+  box-shadow: 0 6px 14px rgba(19, 70, 95, 0.2);
+  transition: transform 0.16s ease, box-shadow 0.16s ease, filter 0.16s ease;
+}
+
+.anv-cbse-cfg-btn-accent:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 8px 18px rgba(19, 70, 95, 0.28);
+  filter: brightness(1.06);
+}
+
+.anv-cbse-cfg-rule-header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--anv-border, #e2e8f0);
+}
+
+.anv-cbse-cfg-rule-badge {
+  padding: 4px 10px;
+  border-radius: 8px;
+  background: rgba(19, 70, 95, 0.1);
+  color: #13465f;
+  font-size: 11px;
+  font-weight: 800;
+}
+
+.anv-cbse-cfg-rule-total {
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: rgba(16, 185, 129, 0.12);
+  color: #047857;
+  font-size: 11px;
+  font-weight: 800;
+}
+
+.anv-cbse-cfg-rule-sec {
+  display: grid;
+  gap: 8px;
+}
+
+.anv-cbse-cfg-rule-sec-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 10.5px;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  color: var(--anv-text-muted, #64748b);
+}
+
+.anv-cbse-cfg-rule-sec-head b {
+  color: #13465f;
+  font-weight: 800;
+}
+
+.anv-cbse-cfg-class-grid {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 7px;
+}
+
+.anv-cbse-cfg-class-grid.pre {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.anv-cbse-cfg-class-grid .anv-cbse-cfg-pill {
+  width: 100%;
+  text-align: center;
+  padding: 7px 6px;
+  border-radius: 10px;
+}
+
+@media (max-width: 640px) {
+  .anv-cbse-cfg-btn-accent {
+    width: 100%;
+  }
+
+  .anv-cbse-cfg-class-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 6px;
+  }
+
+  .anv-cbse-cfg-class-grid.pre {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .anv-cbse-cfg-class-grid.pre .anv-cbse-cfg-pill {
+    font-size: 10.5px;
+    padding: 7px 4px;
+  }
+}
