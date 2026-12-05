@@ -8,9 +8,17 @@ import {
   Plus,
   Save,
   Sliders,
+  Sparkles,
   Trash2,
 } from "lucide-react";
 import { api } from "./api.js";
+
+const TABS = [
+  { id: "branding", label: "School Header, Logo & Text", icon: FileText, desc: "Branding, titles & signatures" },
+  { id: "subjects", label: "Class Subject Profiles", icon: BookOpen, desc: "Subjects mapped per class" },
+  { id: "coscholastic", label: "Co-Scholastic Indicators", icon: Award, desc: "Term-wise activity areas" },
+  { id: "marks", label: "Exam Marks & Class Rules", icon: Sliders, desc: "PT / NB / SE / SA limits" },
+];
 
 export default function CbseReportConfig({ masters, config, toast }) {
   const [cfg, setCfg] = useState(null);
@@ -48,8 +56,9 @@ export default function CbseReportConfig({ masters, config, toast }) {
 
   if (loading || !cfg) {
     return (
-      <div className="card" style={{ padding: 28, textAlign: "center" }}>
-        Loading CBSE Report Configuration…
+      <div className="anv-cbse-cfg-loading">
+        <div className="anv-cbse-cfg-spinner" />
+        <span>Loading CBSE Report Configuration…</span>
       </div>
     );
   }
@@ -175,212 +184,263 @@ export default function CbseReportConfig({ masters, config, toast }) {
   };
 
   return (
-    <div className="cbse-config-root" style={{ display: "grid", gap: 16 }}>
-      <div className="card" style={{ padding: "18px 20px", display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: 12 }}>
-        <div>
-          <h2 style={{ margin: 0, fontSize: 20 }}>Configure your Report (CBSE)</h2>
-          <p style={{ margin: "4px 0 0", opacity: 0.75, fontSize: 13 }}>
-            Customize school branding, headings, logo, class subjects, co-scholastic indicators, and exam marks rules. Changes sync immediately to CBSE Report Studio.
+    <div className="anv-cbse-cfg-root">
+      {/* Hero Banner */}
+      <div className="anv-cbse-cfg-hero">
+        <div className="anv-cbse-cfg-hero-left">
+          <div className="anv-cbse-cfg-hero-badge">
+            <Sparkles size={13} />
+            <span>REAL-TIME TEMPLATE SYNC</span>
+          </div>
+          <h2>Configure your Report (CBSE)</h2>
+          <p>
+            Customize school branding, headings, crest logo, class subjects, co-scholastic indicators, and Term I &amp; II marks rules.
           </p>
         </div>
-        <button type="button" className="btn primary" onClick={save} disabled={saving}>
-          <Save size={16} /> {saving ? "Saving…" : "Save Configuration"}
+        <button
+          type="button"
+          className="anv-cbse-cfg-save-btn"
+          onClick={save}
+          disabled={saving}
+        >
+          <Save size={16} />
+          <span>{saving ? "Saving Changes…" : "Save Configuration"}</span>
         </button>
       </div>
 
-      <div className="segmented" style={{ display: "flex", flexWrap: "wrap", gap: 6 }}>
-        <button type="button" className={tab === "branding" ? "active" : ""} onClick={() => setTab("branding")}>
-          <FileText size={15} /> School Header, Logo &amp; Text
-        </button>
-        <button type="button" className={tab === "subjects" ? "active" : ""} onClick={() => setTab("subjects")}>
-          <BookOpen size={15} /> Class Subject Profiles
-        </button>
-        <button type="button" className={tab === "coscholastic" ? "active" : ""} onClick={() => setTab("coscholastic")}>
-          <Award size={15} /> Co-Scholastic Indicators
-        </button>
-        <button type="button" className={tab === "marks" ? "active" : ""} onClick={() => setTab("marks")}>
-          <Sliders size={15} /> Exam Marks &amp; Class Rules
-        </button>
+      {/* Animated Navigation Tabs */}
+      <div className="anv-cbse-cfg-tabs" role="tablist">
+        {TABS.map((t) => {
+          const Icon = t.icon;
+          const active = tab === t.id;
+          return (
+            <button
+              key={t.id}
+              type="button"
+              role="tab"
+              aria-selected={active}
+              className={`anv-cbse-cfg-tab ${active ? "active" : ""}`}
+              onClick={() => setTab(t.id)}
+            >
+              <span className="anv-cbse-cfg-tab-icon">
+                <Icon size={16} />
+              </span>
+              <span className="anv-cbse-cfg-tab-text">
+                <b>{t.label}</b>
+                <small>{t.desc}</small>
+              </span>
+            </button>
+          );
+        })}
       </div>
 
+      {/* Tab 1: Branding, Logo & Text */}
       {tab === "branding" && (
-        <div className="card" style={{ padding: 20, display: "grid", gap: 16 }}>
-          <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 16, paddingBottom: 14, borderBottom: "1px solid var(--border)" }}>
-            <img
-              src={cfg.logoUrl || "/srps-crest-logo.jpg"}
-              alt="School Logo"
-              style={{ width: 72, height: 72, objectFit: "contain", borderRadius: 10, border: "1px solid var(--border)", background: "#fff", padding: 4 }}
-            />
-            <div style={{ flex: 1, minWidth: 220, display: "grid", gap: 8 }}>
-              <label style={{ fontWeight: 700, fontSize: 13 }}>School Crest / Logo URL or Upload</label>
-              <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
+        <div key="branding" className="anv-cbse-cfg-panel">
+          <div className="anv-cbse-cfg-card anv-cbse-cfg-logo-card">
+            <div className="anv-cbse-cfg-logo-preview">
+              <img src={cfg.logoUrl || "/srps-crest-logo.jpg"} alt="School Logo" />
+            </div>
+            <div className="anv-cbse-cfg-logo-controls">
+              <label>School Crest / Logo URL or Upload</label>
+              <div className="anv-cbse-cfg-logo-row">
                 <input
                   value={cfg.logoUrl || ""}
                   onChange={(e) => updateField("logoUrl", e.target.value)}
                   placeholder="/srps-crest-logo.jpg"
-                  style={{ flex: 1, minWidth: 200 }}
                 />
-                <label className="btn" style={{ cursor: "pointer" }}>
-                  <ImageIcon size={15} /> Upload Logo
+                <label className="anv-cbse-cfg-btn-outline">
+                  <ImageIcon size={15} />
+                  <span>Upload Logo</span>
                   <input type="file" accept="image/*" hidden onChange={handleLogoUpload} />
                 </label>
               </div>
+              <small>Recommended: Square PNG or JPG crest logo with transparent or light background.</small>
             </div>
           </div>
 
-          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(260px, 1fr))", gap: 12 }}>
-            <label style={{ display: "grid", gap: 5 }}>
-              <span style={{ fontWeight: 700, fontSize: 12.5 }}>School Name</span>
-              <input value={cfg.schoolName || ""} onChange={(e) => updateField("schoolName", e.target.value)} />
-            </label>
-            <label style={{ display: "grid", gap: 5 }}>
-              <span style={{ fontWeight: 700, fontSize: 12.5 }}>Address Line</span>
-              <input value={cfg.addressLine || ""} onChange={(e) => updateField("addressLine", e.target.value)} />
-            </label>
-            <label style={{ display: "grid", gap: 5 }}>
-              <span style={{ fontWeight: 700, fontSize: 12.5 }}>Affiliation Line</span>
-              <input value={cfg.affiliationLine || ""} onChange={(e) => updateField("affiliationLine", e.target.value)} />
-            </label>
-            <label style={{ display: "grid", gap: 5 }}>
-              <span style={{ fontWeight: 700, fontSize: 12.5 }}>Phone &amp; Email Line</span>
-              <input value={cfg.contactLine || ""} onChange={(e) => updateField("contactLine", e.target.value)} />
-            </label>
-            <label style={{ display: "grid", gap: 5 }}>
-              <span style={{ fontWeight: 700, fontSize: 12.5 }}>Report Heading</span>
-              <input value={cfg.reportTitle || ""} onChange={(e) => updateField("reportTitle", e.target.value)} />
-            </label>
-            <label style={{ display: "grid", gap: 5 }}>
-              <span style={{ fontWeight: 700, fontSize: 12.5 }}>Academic Session Override (optional)</span>
-              <input
-                value={cfg.sessionLabel || ""}
-                onChange={(e) => updateField("sessionLabel", e.target.value)}
-                placeholder={`Auto (${config?.session || "2026-27"})`}
-              />
-            </label>
-            <label style={{ display: "grid", gap: 5 }}>
-              <span style={{ fontWeight: 700, fontSize: 12.5 }}>Scholastic Section Banner</span>
-              <input value={cfg.scholasticBanner || ""} onChange={(e) => updateField("scholasticBanner", e.target.value)} />
-            </label>
-            <label style={{ display: "grid", gap: 5 }}>
-              <span style={{ fontWeight: 700, fontSize: 12.5 }}>Cursive Celebration Text</span>
-              <input value={cfg.congratsText || ""} onChange={(e) => updateField("congratsText", e.target.value)} />
-            </label>
-            <label style={{ display: "grid", gap: 5 }}>
-              <span style={{ fontWeight: 700, fontSize: 12.5 }}>Left Signature Label</span>
-              <input value={cfg.teacherLabel || ""} onChange={(e) => updateField("teacherLabel", e.target.value)} />
-            </label>
-            <label style={{ display: "grid", gap: 5 }}>
-              <span style={{ fontWeight: 700, fontSize: 12.5 }}>Right Signature Label</span>
-              <input value={cfg.principalLabel || ""} onChange={(e) => updateField("principalLabel", e.target.value)} />
-            </label>
-          </div>
-
-          <label style={{ display: "grid", gap: 5 }}>
-            <span style={{ fontWeight: 700, fontSize: 12.5 }}>Default Class Teacher’s Remarks</span>
-            <input value={cfg.defaultRemarks || ""} onChange={(e) => updateField("defaultRemarks", e.target.value)} />
-          </label>
-        </div>
-      )}
-
-      {tab === "subjects" && (
-        <div className="card" style={{ padding: 20, display: "grid", gap: 14 }}>
-          <div>
-            <h3 style={{ margin: 0 }}>Class Subject Profiles</h3>
-            <p style={{ margin: "4px 0 0", opacity: 0.75, fontSize: 13 }}>
-              Configure subjects taught in each class. Subject mappings determine marks entry and report cards.
-            </p>
-          </div>
-          <div style={{ display: "flex", flexWrap: "wrap", gap: 10, alignItems: "center" }}>
-            <label style={{ fontWeight: 700, fontSize: 13 }}>Class:</label>
-            <select value={selectedClass} onChange={(e) => setSelectedClass(e.target.value)}>
-              {allClasses.map((c) => (
-                <option key={c} value={c}>Class {c}</option>
-              ))}
-            </select>
-            <button type="button" className="btn" onClick={applySubjectsToAll}>
-              <Check size={15} /> Copy to All Classes
-            </button>
-          </div>
-          <textarea
-            rows={8}
-            value={currentClassSubjects.join("\n")}
-            onChange={(e) => setClassSubjectsText(e.target.value)}
-            placeholder={"ENGLISH\nHINDI\nMATHEMATICS\nSCIENCE\nSOCIAL SCIENCE"}
-            style={{ width: "100%", fontFamily: "monospace", padding: 12 }}
-          />
-          <small style={{ opacity: 0.7 }}>Enter one subject per line. Click “Save Configuration” at the top to publish.</small>
-        </div>
-      )}
-
-      {tab === "coscholastic" && (
-        <div className="card" style={{ padding: 20, display: "grid", gap: 14 }}>
-          <div>
-            <h3 style={{ margin: 0 }}>Co-Scholastic Indicators &amp; Activity Profiles</h3>
-            <p style={{ margin: "4px 0 0", opacity: 0.75, fontSize: 13 }}>
-              Configure indicators assessed across terms. Changes apply instantly to CBSE Report Studio and student report cards.
-            </p>
-          </div>
-          <div style={{ display: "grid", gap: 8 }}>
-            {(cfg.coAreas || []).map((area, idx) => (
-              <div key={idx} style={{ display: "flex", gap: 8, alignItems: "center" }}>
+          <div className="anv-cbse-cfg-card">
+            <div className="anv-cbse-cfg-card-head">
+              <h3>Header &amp; Certificate Text</h3>
+              <span>Displayed directly on the Annual Progress Report card</span>
+            </div>
+            <div className="anv-cbse-cfg-grid">
+              <label className="anv-cbse-cfg-field">
+                <span>School Name</span>
+                <input value={cfg.schoolName || ""} onChange={(e) => updateField("schoolName", e.target.value)} />
+              </label>
+              <label className="anv-cbse-cfg-field">
+                <span>Address Line</span>
+                <input value={cfg.addressLine || ""} onChange={(e) => updateField("addressLine", e.target.value)} />
+              </label>
+              <label className="anv-cbse-cfg-field">
+                <span>Affiliation Line</span>
+                <input value={cfg.affiliationLine || ""} onChange={(e) => updateField("affiliationLine", e.target.value)} />
+              </label>
+              <label className="anv-cbse-cfg-field">
+                <span>Phone &amp; Email Line</span>
+                <input value={cfg.contactLine || ""} onChange={(e) => updateField("contactLine", e.target.value)} />
+              </label>
+              <label className="anv-cbse-cfg-field">
+                <span>Report Heading</span>
+                <input value={cfg.reportTitle || ""} onChange={(e) => updateField("reportTitle", e.target.value)} />
+              </label>
+              <label className="anv-cbse-cfg-field">
+                <span>Academic Session Override (optional)</span>
                 <input
-                  value={area}
-                  onChange={(e) => {
-                    const next = [...cfg.coAreas];
-                    next[idx] = e.target.value;
-                    updateField("coAreas", next);
-                  }}
-                  style={{ flex: 1 }}
+                  value={cfg.sessionLabel || ""}
+                  onChange={(e) => updateField("sessionLabel", e.target.value)}
+                  placeholder={`Auto (${config?.session || "2026-27"})`}
                 />
-                <button
-                  type="button"
-                  className="btn"
-                  onClick={() => updateField("coAreas", cfg.coAreas.filter((_, i) => i !== idx))}
-                  title="Remove"
-                >
-                  <Trash2 size={15} />
-                </button>
-              </div>
-            ))}
-          </div>
-          <div style={{ display: "flex", gap: 8 }}>
-            <input
-              value={newCoArea}
-              onChange={(e) => setNewCoArea(e.target.value)}
-              placeholder="Add new indicator (e.g. Moral Values)"
-              style={{ flex: 1 }}
-            />
-            <button
-              type="button"
-              className="btn"
-              onClick={() => {
-                if (!newCoArea.trim()) return;
-                updateField("coAreas", [...(cfg.coAreas || []), newCoArea.trim()]);
-                setNewCoArea("");
-              }}
-            >
-              <Plus size={15} /> Add Indicator
-            </button>
+              </label>
+              <label className="anv-cbse-cfg-field">
+                <span>Scholastic Section Banner</span>
+                <input value={cfg.scholasticBanner || ""} onChange={(e) => updateField("scholasticBanner", e.target.value)} />
+              </label>
+              <label className="anv-cbse-cfg-field">
+                <span>Cursive Celebration Text</span>
+                <input value={cfg.congratsText || ""} onChange={(e) => updateField("congratsText", e.target.value)} />
+              </label>
+              <label className="anv-cbse-cfg-field">
+                <span>Left Signature Label</span>
+                <input value={cfg.teacherLabel || ""} onChange={(e) => updateField("teacherLabel", e.target.value)} />
+              </label>
+              <label className="anv-cbse-cfg-field">
+                <span>Right Signature Label</span>
+                <input value={cfg.principalLabel || ""} onChange={(e) => updateField("principalLabel", e.target.value)} />
+              </label>
+            </div>
+            <label className="anv-cbse-cfg-field" style={{ marginTop: 12 }}>
+              <span>Default Class Teacher’s Remarks</span>
+              <input value={cfg.defaultRemarks || ""} onChange={(e) => updateField("defaultRemarks", e.target.value)} />
+            </label>
           </div>
         </div>
       )}
 
-      {tab === "marks" && (
-        <div style={{ display: "grid", gap: 16 }}>
-          <div className="card" style={{ padding: 20, display: "grid", gap: 14 }}>
-            <div>
-              <h3 style={{ margin: 0 }}>Term I &amp; Term II Assessment Components</h3>
-              <p style={{ margin: "4px 0 0", opacity: 0.75, fontSize: 13 }}>
-                Modify P.T, N.B, S.E &amp; S.A-1 / S.A-2 labels and maximum marks. Changes sync in real time to Teachers &amp; Principal.
-              </p>
+      {/* Tab 2: Class Subject Profiles */}
+      {tab === "subjects" && (
+        <div key="subjects" className="anv-cbse-cfg-panel">
+          <div className="anv-cbse-cfg-card">
+            <div className="anv-cbse-cfg-card-head">
+              <h3>Class Subject Profiles</h3>
+              <span>Configure subjects taught in each class. Subject mappings determine marks entry and report cards.</span>
             </div>
-            <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(290px, 1fr))", gap: 16 }}>
+
+            <div className="anv-cbse-cfg-toolbar">
+              <div className="anv-cbse-cfg-select-wrap">
+                <label>Selected Class</label>
+                <select value={selectedClass} onChange={(e) => setSelectedClass(e.target.value)}>
+                  {allClasses.map((c) => (
+                    <option key={c} value={c}>Class {c}</option>
+                  ))}
+                </select>
+              </div>
+              <button type="button" className="anv-cbse-cfg-btn-outline" onClick={applySubjectsToAll}>
+                <Check size={15} />
+                <span>Copy to All {allClasses.length} Classes</span>
+              </button>
+            </div>
+
+            <div className="anv-cbse-cfg-chip-preview">
+              {currentClassSubjects.map((s) => (
+                <span key={s} className="anv-cbse-cfg-chip">{s}</span>
+              ))}
+            </div>
+
+            <textarea
+              className="anv-cbse-cfg-textarea"
+              rows={8}
+              value={currentClassSubjects.join("\n")}
+              onChange={(e) => setClassSubjectsText(e.target.value)}
+              placeholder={"ENGLISH\nHINDI\nMATHEMATICS\nSCIENCE\nSOCIAL SCIENCE"}
+            />
+            <small className="anv-cbse-cfg-hint">Enter one subject per line. Click “Save Configuration” at the top to publish.</small>
+          </div>
+        </div>
+      )}
+
+      {/* Tab 3: Co-Scholastic Indicators */}
+      {tab === "coscholastic" && (
+        <div key="coscholastic" className="anv-cbse-cfg-panel">
+          <div className="anv-cbse-cfg-card">
+            <div className="anv-cbse-cfg-card-head">
+              <h3>Co-Scholastic Indicators &amp; Activity Profiles</h3>
+              <span>Configure indicators assessed across terms. Changes apply instantly to Report Studio and student report cards.</span>
+            </div>
+
+            <div className="anv-cbse-cfg-list">
+              {(cfg.coAreas || []).map((area, idx) => (
+                <div key={idx} className="anv-cbse-cfg-list-row">
+                  <span className="anv-cbse-cfg-idx">{idx + 1}</span>
+                  <input
+                    value={area}
+                    onChange={(e) => {
+                      const next = [...cfg.coAreas];
+                      next[idx] = e.target.value;
+                      updateField("coAreas", next);
+                    }}
+                  />
+                  <button
+                    type="button"
+                    className="anv-cbse-cfg-btn-danger"
+                    onClick={() => updateField("coAreas", cfg.coAreas.filter((_, i) => i !== idx))}
+                    title="Remove indicator"
+                  >
+                    <Trash2 size={15} />
+                  </button>
+                </div>
+              ))}
+            </div>
+
+            <div className="anv-cbse-cfg-add-row">
+              <input
+                value={newCoArea}
+                onChange={(e) => setNewCoArea(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter" && newCoArea.trim()) {
+                    updateField("coAreas", [...(cfg.coAreas || []), newCoArea.trim()]);
+                    setNewCoArea("");
+                  }
+                }}
+                placeholder="Add new indicator (e.g. Moral Values, Yoga & Sports)"
+              />
+              <button
+                type="button"
+                className="anv-cbse-cfg-btn-outline"
+                onClick={() => {
+                  if (!newCoArea.trim()) return;
+                  updateField("coAreas", [...(cfg.coAreas || []), newCoArea.trim()]);
+                  setNewCoArea("");
+                }}
+              >
+                <Plus size={15} />
+                <span>Add Indicator</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Tab 4: Exam Marks & Class Rules */}
+      {tab === "marks" && (
+        <div key="marks" className="anv-cbse-cfg-panel">
+          <div className="anv-cbse-cfg-card">
+            <div className="anv-cbse-cfg-card-head">
+              <h3>Term I &amp; Term II Assessment Components</h3>
+              <span>Modify P.T, N.B, S.E &amp; S.A-1 / S.A-2 labels and maximum marks. Changes sync in real time to Teachers &amp; Principal.</span>
+            </div>
+
+            <div className="anv-cbse-cfg-terms-grid">
               {["term1", "term2"].map((tk) => (
-                <div key={tk} style={{ border: "1px solid var(--border)", borderRadius: 10, padding: 12, display: "grid", gap: 8 }}>
-                  <b>{tk === "term1" ? "Term I Components" : "Term II Components"}</b>
+                <div key={tk} className="anv-cbse-cfg-term-box">
+                  <div className="anv-cbse-cfg-term-head">
+                    <b>{tk === "term1" ? "Term I Components" : "Term II Components"}</b>
+                    <span>Max: {(cfg.components?.[tk] || []).reduce((sum, c) => sum + (Number(c.max) || 0), 0)}</span>
+                  </div>
                   {(cfg.components?.[tk] || []).map((c, idx) => (
-                    <div key={c.id} style={{ display: "grid", gridTemplateColumns: "56px 1fr 74px", gap: 8, alignItems: "center" }}>
-                      <small style={{ fontWeight: 700, opacity: 0.7 }}>{c.id.toUpperCase()}</small>
+                    <div key={c.id} className="anv-cbse-cfg-comp-row">
+                      <span className="anv-cbse-cfg-comp-id">{c.id.toUpperCase()}</span>
                       <input
                         value={c.label}
                         onChange={(e) => updateComp(tk, idx, "label", e.target.value)}
@@ -401,71 +461,72 @@ export default function CbseReportConfig({ masters, config, toast }) {
             </div>
           </div>
 
-          <div className="card" style={{ padding: 20, display: "grid", gap: 14 }}>
-            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12 }}>
-              <div>
-                <h3 style={{ margin: 0 }}>Class-Wise SA / FA Marks Rules (Custom Class Ranges)</h3>
-                <p style={{ margin: "4px 0 0", opacity: 0.75, fontSize: 13 }}>
-                  Override default component max marks for specific classes (e.g. Balvatika or Classes 1–5).
-                </p>
+          <div className="anv-cbse-cfg-card">
+            <div className="anv-cbse-cfg-card-head-row">
+              <div className="anv-cbse-cfg-card-head">
+                <h3>Class-Wise SA / FA Marks Rules (Custom Class Ranges)</h3>
+                <span>Override default component max marks for specific classes (e.g. Balvatika or Classes 1–5).</span>
               </div>
-              <button type="button" className="btn" onClick={addRule}>
-                <Plus size={15} /> Add Rule
+              <button type="button" className="anv-cbse-cfg-btn-outline" onClick={addRule}>
+                <Plus size={15} />
+                <span>Add Rule</span>
               </button>
             </div>
 
             {(cfg.classRules || []).length === 0 ? (
-              <p style={{ margin: 0, opacity: 0.7, fontSize: 13 }}>No custom class rules yet. Default Term I &amp; II limits apply to all classes.</p>
+              <div className="anv-cbse-cfg-empty">
+                No custom class rules yet. Default Term I &amp; II limits apply to all classes.
+              </div>
             ) : (
-              (cfg.classRules || []).map((rule, idx) => (
-                <div key={rule.id || idx} style={{ border: "1px solid var(--border)", borderRadius: 10, padding: 14, display: "grid", gap: 10 }}>
-                  <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
-                    <input
-                      value={rule.label || ""}
-                      onChange={(e) => updateRule(idx, { label: e.target.value })}
-                      placeholder="Rule name (e.g. Primary 1–5)"
-                      style={{ flex: 1 }}
-                    />
-                    <button type="button" className="btn" onClick={() => removeRule(idx)}>
-                      <Trash2 size={15} />
-                    </button>
+              <div className="anv-cbse-cfg-rules-list">
+                {(cfg.classRules || []).map((rule, idx) => (
+                  <div key={rule.id || idx} className="anv-cbse-cfg-rule-card">
+                    <div className="anv-cbse-cfg-rule-top">
+                      <input
+                        value={rule.label || ""}
+                        onChange={(e) => updateRule(idx, { label: e.target.value })}
+                        placeholder="Rule name (e.g. Primary Classes 1–5)"
+                      />
+                      <button type="button" className="anv-cbse-cfg-btn-danger" onClick={() => removeRule(idx)} title="Delete rule">
+                        <Trash2 size={15} />
+                      </button>
+                    </div>
+                    <div className="anv-cbse-cfg-class-pills">
+                      {allClasses.map((c) => {
+                        const active = (rule.classes || []).includes(c);
+                        return (
+                          <button
+                            key={c}
+                            type="button"
+                            className={`anv-cbse-cfg-pill ${active ? "active" : ""}`}
+                            onClick={() => toggleRuleClass(idx, c)}
+                          >
+                            {c}
+                          </button>
+                        );
+                      })}
+                    </div>
+                    <div className="anv-cbse-cfg-rule-limits">
+                      <label className="anv-cbse-cfg-field">
+                        <span>P.T Max</span>
+                        <input type="number" value={rule.ptMax ?? 10} onChange={(e) => updateRule(idx, { ptMax: Number(e.target.value) || 0 })} />
+                      </label>
+                      <label className="anv-cbse-cfg-field">
+                        <span>N.B Max</span>
+                        <input type="number" value={rule.nbMax ?? 5} onChange={(e) => updateRule(idx, { nbMax: Number(e.target.value) || 0 })} />
+                      </label>
+                      <label className="anv-cbse-cfg-field">
+                        <span>S.E Max</span>
+                        <input type="number" value={rule.seMax ?? 5} onChange={(e) => updateRule(idx, { seMax: Number(e.target.value) || 0 })} />
+                      </label>
+                      <label className="anv-cbse-cfg-field">
+                        <span>Exam (SA) Max</span>
+                        <input type="number" value={rule.examMax ?? 80} onChange={(e) => updateRule(idx, { examMax: Number(e.target.value) || 0 })} />
+                      </label>
+                    </div>
                   </div>
-                  <div style={{ display: "flex", flexWrap: "wrap", gap: 6 }}>
-                    {allClasses.map((c) => {
-                      const active = (rule.classes || []).includes(c);
-                      return (
-                        <button
-                          key={c}
-                          type="button"
-                          className={`btn ${active ? "primary" : ""}`}
-                          style={{ padding: "4px 10px", fontSize: 12 }}
-                          onClick={() => toggleRuleClass(idx, c)}
-                        >
-                          {c}
-                        </button>
-                      );
-                    })}
-                  </div>
-                  <div style={{ display: "grid", gridTemplateColumns: "repeat(4, minmax(80px, 1fr))", gap: 8 }}>
-                    <label style={{ display: "grid", gap: 4 }}>
-                      <small>P.T Max</small>
-                      <input type="number" value={rule.ptMax ?? 10} onChange={(e) => updateRule(idx, { ptMax: Number(e.target.value) || 0 })} />
-                    </label>
-                    <label style={{ display: "grid", gap: 4 }}>
-                      <small>N.B Max</small>
-                      <input type="number" value={rule.nbMax ?? 5} onChange={(e) => updateRule(idx, { nbMax: Number(e.target.value) || 0 })} />
-                    </label>
-                    <label style={{ display: "grid", gap: 4 }}>
-                      <small>S.E Max</small>
-                      <input type="number" value={rule.seMax ?? 5} onChange={(e) => updateRule(idx, { seMax: Number(e.target.value) || 0 })} />
-                    </label>
-                    <label style={{ display: "grid", gap: 4 }}>
-                      <small>Exam (SA) Max</small>
-                      <input type="number" value={rule.examMax ?? 80} onChange={(e) => updateRule(idx, { examMax: Number(e.target.value) || 0 })} />
-                    </label>
-                  </div>
-                </div>
-              ))
+                ))}
+              </div>
             )}
           </div>
         </div>
