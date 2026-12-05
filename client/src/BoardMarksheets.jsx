@@ -49,6 +49,7 @@ export default function BoardMarksheets({ config, toast }) {
       const res = await fetch(`/api/board-marksheets/${student._id}/${session}`, {
         method: "POST",
         credentials: "include",
+        headers: { "X-SRPS-Request": "1" },
         body: fd,
       });
       const json = await res.json().catch(() => ({}));
