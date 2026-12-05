@@ -2,12 +2,16 @@ import React, { useEffect, useRef, useState } from "react";
 import {
   Award,
   Check,
+  CheckCircle2,
   ChevronDown,
   Download,
+  Lock,
   PenLine,
   Printer,
   Save,
   Search,
+  Send,
+  TrendingUp,
   X,
 } from "lucide-react";
 import { api } from "./api.js";
@@ -359,6 +363,28 @@ export default function CbseReportStudio({
   const resultText =
     overallPct === null ? "In progress" : hasFailedSubject || overallPct < 33 ? "NEEDS IMPROVEMENT" : "PASS";
 
+  const countFilled = (tk, comps) => {
+    let filled = 0;
+    const total = subjects.length * comps.length;
+    for (const subj of subjects) {
+      const m = report.marks?.[tk]?.[subj] || {};
+      for (const c of comps) {
+        if (String(m[c.id] ?? "").trim() !== "") filled += 1;
+      }
+    }
+    return { filled, total, complete: total > 0 && filled === total };
+  };
+  const t1Prog = countFilled("term1", term1Comps);
+  const t2Prog = countFilled("term2", term2Comps);
+  const totalCells = t1Prog.total + t2Prog.total;
+  const filledCells = t1Prog.filled + t2Prog.filled;
+  const completionPct = totalCells > 0 ? Math.round((filledCells / totalCells) * 100) : 0;
+  const isFullEntryComplete = t1Prog.complete && t2Prog.complete;
+  const ringRadius = 30;
+  const ringCirc = 2 * Math.PI * ringRadius;
+  const scoreRingPct = overallPct !== null ? Math.min(100, Math.max(0, overallPct)) : 0;
+  const scoreRingOffset = ringCirc * (1 - scoreRingPct / 100);
+
   const sessions = [...new Set([baseConfig?.session || "2026-27", "2025-26", "2026-27"])];
 
   return (
@@ -648,31 +674,108 @@ export default function CbseReportStudio({
             </div>
           )}
 
-          <div className="editor-bottom">
-            <div className="entry-summary">
-              <div>
-                <small>GRAND TOTAL</small>
-                <strong>
-                  {grandObtained}
-                  <span> / {grandMax || "—"}</span>
-                </strong>
+          <div className="editor-bottom anv-cbse-editor-bottom">
+            <div className="anv-cbse-analytics-box">
+              {/* SVG Donut / Pie Chart */}
+              <div className="anv-cbse-pie-card">
+                <svg viewBox="0 0 76 76" className="anv-cbse-pie-svg">
+                  <circle cx="38" cy="38" r={ringRadius} className="anv-cbse-pie-track" />
+                  <circle
+                    cx="38"
+                    cy="38"
+                    r={ringRadius}
+                    className={`anv-cbse-pie-fill ${resultText === "PASS" ? "pass" : overallPct !== null && overallPct < 33 ? "warn" : ""}`}
+                    strokeDasharray={ringCirc}
+                    strokeDashoffset={scoreRingOffset}
+                  />
+                </svg>
+                <div className="anv-cbse-pie-center">
+                  <b>{overallPct === null ? "—" : `${Math.round(overallPct)}%`}</b>
+                  <span>{overallGrade}</span>
+                </div>
               </div>
-              <div>
-                <small>PERCENTAGE · GRADE</small>
-                <strong>
-                  {overallPct === null ? "—" : `${overallPct}% (${overallGrade})`}
-                </strong>
-              </div>
-              <div>
-                <small>RESULT</small>
-                <b className={`result-chip ${resultText === "PASS" ? "pass" : ""}`}>
-                  {resultText}
-                </b>
+
+              {/* Icon KPIs & Term Completion Bars */}
+              <div className="anv-cbse-metrics-col">
+                <div className="anv-cbse-kpi-row">
+                  <div className="anv-cbse-kpi-pill">
+                    <TrendingUp size={14} />
+                    <div>
+                      <small>TOTAL SCORE</small>
+                      <b>{grandObtained} / {grandMax || "—"}</b>
+                    </div>
+                  </div>
+                  <div className={`anv-cbse-kpi-pill ${resultText === "PASS" ? "pass" : ""}`}>
+                    <Award size={14} />
+                    <div>
+                      <small>RESULT</small>
+                      <b>{resultText}</b>
+                    </div>
+                  </div>
+                </div>
+
+                <div className="anv-cbse-prog-list">
+                  <div className="anv-cbse-prog-item">
+                    <div className="anv-cbse-prog-head">
+                      <span>Term - I {t1Prog.complete ? "✓" : ""}</span>
+                      <b>{t1Prog.filled}/{t1Prog.total}</b>
+                    </div>
+                    <div className="anv-cbse-prog-bar">
+                      <span
+                        className={t1Prog.complete ? "done" : ""}
+                        style={{ width: `${t1Prog.total ? (t1Prog.filled / t1Prog.total) * 100 : 0}%` }}
+                      />
+                    </div>
+                  </div>
+                  <div className="anv-cbse-prog-item">
+                    <div className="anv-cbse-prog-head">
+                      <span>Term - II {t2Prog.complete ? "✓" : ""}</span>
+                      <b>{t2Prog.filled}/{t2Prog.total}</b>
+                    </div>
+                    <div className="anv-cbse-prog-bar">
+                      <span
+                        className={t2Prog.complete ? "done" : ""}
+                        style={{ width: `${t2Prog.total ? (t2Prog.filled / t2Prog.total) * 100 : 0}%` }}
+                      />
+                    </div>
+                  </div>
+                </div>
               </div>
             </div>
-            <button type="button" className="btn full" onClick={save} disabled={busy}>
-              <Save size={16} /> {busy ? "Saving CBSE Report…" : "Save CBSE Report"}
-            </button>
+
+            <div className="anv-cbse-submit-row">
+              <button
+                type="button"
+                className="anv-cbse-draft-btn"
+                onClick={save}
+                disabled={busy}
+                title="Save partial draft"
+              >
+                <Save size={15} />
+                <span>{busy ? "Saving…" : "Save Draft"}</span>
+              </button>
+              <button
+                type="button"
+                className={`anv-cbse-final-btn ${isFullEntryComplete ? "ready" : "locked"}`}
+                onClick={save}
+                disabled={!isFullEntryComplete || busy}
+                title={
+                  isFullEntryComplete
+                    ? "Submit complete Term I & Term II CBSE Report"
+                    : `Complete Term-I & Term-II marks (${filledCells}/${totalCells}) to unlock`
+                }
+              >
+                {isFullEntryComplete ? <CheckCircle2 size={16} /> : <Lock size={15} />}
+                <span>
+                  {busy
+                    ? "Submitting…"
+                    : isFullEntryComplete
+                      ? "Final Submit CBSE Report"
+                      : `Final Submit (${completionPct}%)`}
+                </span>
+                {isFullEntryComplete && <Send size={14} />}
+              </button>
+            </div>
           </div>
         </section>
 
