@@ -676,68 +676,98 @@ export default function CbseReportStudio({
 
           <div className="editor-bottom anv-cbse-editor-bottom">
             <div className="anv-cbse-analytics-box">
-              {/* SVG Donut / Pie Chart */}
-              <div className="anv-cbse-pie-card">
-                <svg viewBox="0 0 76 76" className="anv-cbse-pie-svg">
-                  <circle cx="38" cy="38" r={ringRadius} className="anv-cbse-pie-track" />
-                  <circle
-                    cx="38"
-                    cy="38"
-                    r={ringRadius}
-                    className={`anv-cbse-pie-fill ${resultText === "PASS" ? "pass" : overallPct !== null && overallPct < 33 ? "warn" : ""}`}
-                    strokeDasharray={ringCirc}
-                    strokeDashoffset={scoreRingOffset}
-                  />
-                </svg>
-                <div className="anv-cbse-pie-center">
-                  <b>{overallPct === null ? "—" : `${Math.round(overallPct)}%`}</b>
-                  <span>{overallGrade}</span>
+              {/* 3 Colorful Circular Gauges in One Row */}
+              <div className="anv-cbse-circles-row">
+                <div className="anv-cbse-circle-item">
+                  <div className="anv-cbse-pie-card">
+                    <svg viewBox="0 0 76 76" className="anv-cbse-pie-svg">
+                      <circle cx="38" cy="38" r={ringRadius} className="anv-cbse-pie-track" />
+                      <circle
+                        cx="38"
+                        cy="38"
+                        r={ringRadius}
+                        className="anv-cbse-pie-fill blue"
+                        strokeDasharray={ringCirc}
+                        strokeDashoffset={scoreRingOffset}
+                      />
+                    </svg>
+                    <div className="anv-cbse-pie-center">
+                      <b>{grandObtained}</b>
+                      <span>/{grandMax || "—"}</span>
+                    </div>
+                  </div>
+                  <small className="anv-cbse-circle-lbl">TOTAL SCORE</small>
+                </div>
+
+                <div className="anv-cbse-circle-item">
+                  <div className="anv-cbse-pie-card">
+                    <svg viewBox="0 0 76 76" className="anv-cbse-pie-svg">
+                      <circle cx="38" cy="38" r={ringRadius} className="anv-cbse-pie-track" />
+                      <circle
+                        cx="38"
+                        cy="38"
+                        r={ringRadius}
+                        className="anv-cbse-pie-fill amber"
+                        strokeDasharray={ringCirc}
+                        strokeDashoffset={scoreRingOffset}
+                      />
+                    </svg>
+                    <div className="anv-cbse-pie-center">
+                      <b>{overallPct === null ? "—" : `${Math.round(overallPct)}%`}</b>
+                      <span>{overallGrade}</span>
+                    </div>
+                  </div>
+                  <small className="anv-cbse-circle-lbl">PERCENT · GRD</small>
+                </div>
+
+                <div className="anv-cbse-circle-item">
+                  <div className="anv-cbse-pie-card">
+                    <svg viewBox="0 0 76 76" className="anv-cbse-pie-svg">
+                      <circle cx="38" cy="38" r={ringRadius} className="anv-cbse-pie-track" />
+                      <circle
+                        cx="38"
+                        cy="38"
+                        r={ringRadius}
+                        className={`anv-cbse-pie-fill ${resultText === "PASS" ? "pass" : overallPct !== null && overallPct < 33 ? "warn" : "purple"}`}
+                        strokeDasharray={ringCirc}
+                        strokeDashoffset={ringCirc * (1 - completionPct / 100)}
+                      />
+                    </svg>
+                    <div className="anv-cbse-pie-center">
+                      <b className={resultText === "PASS" ? "txt-pass" : ""}>
+                        {resultText === "PASS" ? "PASS" : resultText === "In progress" ? `${completionPct}%` : "REVIEW"}
+                      </b>
+                      <span>{resultText === "In progress" ? "ENTRY" : "RESULT"}</span>
+                    </div>
+                  </div>
+                  <small className="anv-cbse-circle-lbl">RESULT</small>
                 </div>
               </div>
 
-              {/* Icon KPIs & Term Completion Bars */}
-              <div className="anv-cbse-metrics-col">
-                <div className="anv-cbse-kpi-row">
-                  <div className="anv-cbse-kpi-pill">
-                    <TrendingUp size={14} />
-                    <div>
-                      <small>TOTAL SCORE</small>
-                      <b>{grandObtained} / {grandMax || "—"}</b>
-                    </div>
+              {/* Term I & Term II Progress Bars */}
+              <div className="anv-cbse-prog-list">
+                <div className="anv-cbse-prog-item">
+                  <div className="anv-cbse-prog-head">
+                    <span>Term - I {t1Prog.complete ? "✓" : ""}</span>
+                    <b>{t1Prog.filled}/{t1Prog.total}</b>
                   </div>
-                  <div className={`anv-cbse-kpi-pill ${resultText === "PASS" ? "pass" : ""}`}>
-                    <Award size={14} />
-                    <div>
-                      <small>RESULT</small>
-                      <b>{resultText}</b>
-                    </div>
+                  <div className="anv-cbse-prog-bar">
+                    <span
+                      className={t1Prog.complete ? "done" : ""}
+                      style={{ width: `${t1Prog.total ? (t1Prog.filled / t1Prog.total) * 100 : 0}%` }}
+                    />
                   </div>
                 </div>
-
-                <div className="anv-cbse-prog-list">
-                  <div className="anv-cbse-prog-item">
-                    <div className="anv-cbse-prog-head">
-                      <span>Term - I {t1Prog.complete ? "✓" : ""}</span>
-                      <b>{t1Prog.filled}/{t1Prog.total}</b>
-                    </div>
-                    <div className="anv-cbse-prog-bar">
-                      <span
-                        className={t1Prog.complete ? "done" : ""}
-                        style={{ width: `${t1Prog.total ? (t1Prog.filled / t1Prog.total) * 100 : 0}%` }}
-                      />
-                    </div>
+                <div className="anv-cbse-prog-item">
+                  <div className="anv-cbse-prog-head">
+                    <span>Term - II {t2Prog.complete ? "✓" : ""}</span>
+                    <b>{t2Prog.filled}/{t2Prog.total}</b>
                   </div>
-                  <div className="anv-cbse-prog-item">
-                    <div className="anv-cbse-prog-head">
-                      <span>Term - II {t2Prog.complete ? "✓" : ""}</span>
-                      <b>{t2Prog.filled}/{t2Prog.total}</b>
-                    </div>
-                    <div className="anv-cbse-prog-bar">
-                      <span
-                        className={t2Prog.complete ? "done" : ""}
-                        style={{ width: `${t2Prog.total ? (t2Prog.filled / t2Prog.total) * 100 : 0}%` }}
-                      />
-                    </div>
+                  <div className="anv-cbse-prog-bar">
+                    <span
+                      className={t2Prog.complete ? "done" : ""}
+                      style={{ width: `${t2Prog.total ? (t2Prog.filled / t2Prog.total) * 100 : 0}%` }}
+                    />
                   </div>
                 </div>
               </div>
