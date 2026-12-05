@@ -489,10 +489,7 @@ export default function CbseReportStudio({
 
       <div className="studio-split">
         <section className="editor-panel">
-          <div className="editor-top">
-            <div className="editor-label">
-              <PenLine size={17} /> CBSE Assessment Entry
-            </div>
+          <div className="editor-top" style={{ justifyContent: "flex-end" }}>
             <span className={`save-state ${dirty ? "unsaved" : ""}`}>
               <span />
               {dirty ? "Unsaved changes" : "Up to date"}
@@ -515,10 +512,10 @@ export default function CbseReportStudio({
             <>
               <div className="term-switch">
                 <button className={term === "term1" ? "active" : ""} onClick={() => setTerm("term1")}>
-                  Term I (Half Yearly)
+                  Term - I
                 </button>
                 <button className={term === "term2" ? "active" : ""} onClick={() => setTerm("term2")}>
-                  Term II (Annual)
+                  Term - II
                 </button>
               </div>
               <div className="marks-entry">
@@ -529,7 +526,7 @@ export default function CbseReportStudio({
                       {activeComps.map((c) => (
                         <th key={c.id} title={c.full}>
                           {c.label}
-                          <small>/{c.max}</small>
+                          <small>MM-{String(c.max).padStart(2, "0")}</small>
                         </th>
                       ))}
                       <th>TOT</th>
@@ -844,10 +841,10 @@ export default function CbseReportStudio({
                       </tr>
                       <tr>
                         {term1Comps.slice(0, 3).map((c) => (
-                          <th key={`t1-${c.id}`} className="th-t1-leaf">{c.label}<br />{String(c.max).padStart(2, "0")}</th>
+                          <th key={`t1-${c.id}`} className="th-t1-leaf">{c.label}<br />MM-{String(c.max).padStart(2, "0")}</th>
                         ))}
                         {term2Comps.slice(0, 3).map((c) => (
-                          <th key={`t2-${c.id}`} className="th-t2-leaf">{c.label}<br />{String(c.max).padStart(2, "0")}</th>
+                          <th key={`t2-${c.id}`} className="th-t2-leaf">{c.label}<br />MM-{String(c.max).padStart(2, "0")}</th>
                         ))}
                       </tr>
                     </thead>
