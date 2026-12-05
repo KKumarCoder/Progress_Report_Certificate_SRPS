@@ -489,13 +489,6 @@ export default function CbseReportStudio({
 
       <div className="studio-split">
         <section className="editor-panel">
-          <div className="editor-top" style={{ justifyContent: "flex-end" }}>
-            <span className={`save-state ${dirty ? "unsaved" : ""}`}>
-              <span />
-              {dirty ? "Unsaved changes" : "Up to date"}
-            </span>
-          </div>
-
           <div className="editor-tabs">
             {[
               ["marks", "Scholastic (100)"],
