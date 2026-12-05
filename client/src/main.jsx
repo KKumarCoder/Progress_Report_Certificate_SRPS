@@ -1,6 +1,7 @@
 import { PASSWORD_MIN, PASSWORD_MAX } from "../../shared/password-policy.js";
 import CbseReportStudio from "./CbseReportStudio.jsx";
 import CbseReportConfig from "./CbseReportConfig.jsx";
+import { exportStudentPhotos } from "./photoExport.js";
 import React, { useState, useEffect, useRef } from "react";
 import { createRoot } from "react-dom/client";
 import { ToastContainer, toast as notify } from "react-toastify";
@@ -8130,14 +8131,53 @@ createRoot(document.getElementById("root")).render(
   </ErrorBoundary>,
 );
 function BulkReports({ students, config, user, toast }) {
-  const [cls, setCls] = useState("6"),
+  const [bulkMode, setBulkMode] = useState("reports"),
+    [cls, setCls] = useState("6"),
     [sec, setSec] = useState("Venus"),
+    [photoCls, setPhotoCls] = useState("ALL"),
+    [photoSec, setPhotoSec] = useState("ALL"),
+    [photoFormat, setPhotoFormat] = useState("zip-original"),
+    [photoBusy, setPhotoBusy] = useState(false),
+    [photoProgress, setPhotoProgress] = useState(""),
     [session, setSession] = useState(config.session),
     [records, setRecords] = useState([]),
     [busy, setBusy] = useState(false),
     [bulkWhatsappOpen, setBulkWhatsappOpen] = useState(false),
     [bulkPage, setBulkPage] = useState(1),
     [bulkPageSize, setBulkPageSize] = useState(10);
+
+  const photoFilteredStudents = students.filter(
+    (s) =>
+      s.active !== false &&
+      (photoCls === "ALL" || s.className === photoCls) &&
+      (photoSec === "ALL" || s.section === photoSec),
+  );
+  const studentsWithPhotos = photoFilteredStudents.filter((s) => Boolean(s.photo));
+  const missingPhotosCount = photoFilteredStudents.length - studentsWithPhotos.length;
+
+  async function handleDownloadPhotos() {
+    if (!studentsWithPhotos.length) {
+      toast("No student photos found for this selection", true);
+      return;
+    }
+    setPhotoBusy(true);
+    setPhotoProgress(`0/${studentsWithPhotos.length}`);
+    try {
+      const label = `${photoCls === "ALL" ? "All_Classes" : `Class_${photoCls}`}_${photoSec === "ALL" ? "All_Sections" : photoSec}`;
+      const count = await exportStudentPhotos({
+        students: photoFilteredStudents,
+        format: photoFormat,
+        label,
+        onProgress: (done, total) => setPhotoProgress(`${done}/${total}`),
+      });
+      toast(`Downloaded ${count} student photos (named by Admission No.)`);
+    } catch (e) {
+      toast(e.message || "Photo export failed", true);
+    } finally {
+      setPhotoBusy(false);
+      setPhotoProgress("");
+    }
+  }
   async function prepare() {
     setBusy(true);
     try {
@@ -8165,10 +8205,113 @@ function BulkReports({ students, config, user, toast }) {
   return (
     <>
       <PageTitle
-        eyebrow="PRINT A CLASS, TOGETHER"
-        title="Published reports, ready to go."
-        subtitle="Select a class and section. Only approved, published reports are included."
+        eyebrow="PRINT & EXPORT CENTER"
+        title={bulkMode === "photos" ? "Bulk Student Profile Photos" : "Published reports, ready to go."}
+        subtitle={
+          bulkMode === "photos"
+            ? "Download student profile photos in one click (ZIP, PDF, or PNG), automatically named by Admission Number."
+            : "Select a class and section. Only approved, published reports are included."
+        }
       />
+      <div className="segmented" style={{ marginBottom: 14, display: "inline-flex", gap: 6 }}>
+        <button
+          type="button"
+          className={bulkMode === "reports" ? "active" : ""}
+          onClick={() => setBulkMode("reports")}
+        >
+          <FileText size={15} /> Published Report Cards
+        </button>
+        <button
+          type="button"
+          className={bulkMode === "photos" ? "active" : ""}
+          onClick={() => setBulkMode("photos")}
+        >
+          <Camera size={15} /> Student Profile Photos
+        </button>
+      </div>
+
+      {bulkMode === "photos" ? (
+        <section className="card">
+          <div className="filter-bar">
+            <select value={photoCls} onChange={(e) => setPhotoCls(e.target.value)} aria-label="Select class">
+              <option value="ALL">All Classes</option>
+              {classes.map((c) => (
+                <option key={c} value={c}>Class {c}</option>
+              ))}
+            </select>
+            <select value={photoSec} onChange={(e) => setPhotoSec(e.target.value)} aria-label="Select section">
+              <option value="ALL">All Sections</option>
+              {sections.map((s) => (
+                <option key={s} value={s}>{s}</option>
+              ))}
+            </select>
+            <select value={photoFormat} onChange={(e) => setPhotoFormat(e.target.value)} aria-label="Select export format">
+              <option value="zip-original">ZIP (Original JPG/PNG · Adm No.)</option>
+              <option value="zip-png">ZIP (PNG Format · Adm No.)</option>
+              <option value="pdf">PDF (A4 Photo Sheet · Adm No.)</option>
+              <option value="png-files">PNG (Individual Files · Adm No.)</option>
+            </select>
+            <button
+              type="button"
+              className="btn primary"
+              onClick={handleDownloadPhotos}
+              disabled={photoBusy || !studentsWithPhotos.length}
+            >
+              {photoBusy ? <Loader size={16} inline /> : <Download size={16} />}
+              {" "}
+              {photoBusy ? `Exporting ${photoProgress}…` : `Download Photos (${studentsWithPhotos.length})`}
+            </button>
+          </div>
+
+          <div style={{ display: "flex", flexWrap: "wrap", gap: 10, margin: "14px 0" }}>
+            <span className="pill">Matching Students: <b>{photoFilteredStudents.length}</b></span>
+            <span className="pill" style={{ background: "rgba(16, 185, 129, 0.12)", color: "#047857" }}>
+              With Photo: <b>{studentsWithPhotos.length}</b>
+            </span>
+            {missingPhotosCount > 0 && (
+              <span className="pill" style={{ background: "rgba(245, 158, 11, 0.12)", color: "#b45309" }}>
+                No Photo: <b>{missingPhotosCount}</b>
+              </span>
+            )}
+          </div>
+
+          {studentsWithPhotos.length > 0 ? (
+            <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(110px, 1fr))", gap: 10 }}>
+              {studentsWithPhotos.slice(0, 60).map((s) => (
+                <div
+                  key={s._id}
+                  style={{
+                    border: "1px solid var(--anv-border, #e2e8f0)",
+                    borderRadius: 10,
+                    padding: 8,
+                    textAlign: "center",
+                    display: "grid",
+                    gap: 4,
+                    background: "var(--anv-surface, #ffffff)",
+                  }}
+                >
+                  <img
+                    src={s.photo}
+                    alt={s.name}
+                    style={{ width: "100%", height: 84, objectFit: "cover", borderRadius: 6 }}
+                  />
+                  <b style={{ fontSize: 11.5 }}>{s.admissionNo}</b>
+                  <small style={{ fontSize: 10, opacity: 0.75, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
+                    {s.name}
+                  </small>
+                </div>
+              ))}
+            </div>
+          ) : (
+            <Empty text="No student photos found for this class/section." />
+          )}
+          {studentsWithPhotos.length > 60 && (
+            <p style={{ marginTop: 10, fontSize: 12, opacity: 0.75 }}>
+              Showing first 60 previews. All {studentsWithPhotos.length} photos will be included in the download.
+            </p>
+          )}
+        </section>
+      ) : (
       <section className="card">
         <div className="filter-bar">
           <select
@@ -8282,6 +8425,7 @@ function BulkReports({ students, config, user, toast }) {
           );
         })()}
       </section>
+      )}
       <BulkWhatsappModal
         isOpen={bulkWhatsappOpen}
         onClose={() => setBulkWhatsappOpen(false)}
