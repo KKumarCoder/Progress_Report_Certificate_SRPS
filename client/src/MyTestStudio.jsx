@@ -651,11 +651,13 @@ export default function MyTestStudio({
                         <div className="anv-mt-th-max">
                           MM:{" "}
                           <input
-                            type="number"
-                            min={1}
-                            max={200}
-                            value={col.max}
-                            onChange={(e) => updateColumn(idx, { max: Number(e.target.value) || 0 })}
+                            type="text"
+                            inputMode="numeric"
+                            value={col.max === 0 ? "" : col.max}
+                            onChange={(e) => {
+                              const raw = e.target.value.replace(/[^0-9]/g, "");
+                              updateColumn(idx, { max: raw === "" ? 0 : Math.min(500, Number(raw)) });
+                            }}
                           />
                         </div>
                       </th>
