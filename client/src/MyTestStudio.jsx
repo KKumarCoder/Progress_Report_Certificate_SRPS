@@ -1,22 +1,18 @@
 import React, { useEffect, useRef, useState } from "react";
 import {
-  ArrowDown,
-  ArrowLeft,
-  ArrowRight,
-  ArrowUp,
-  Check,
+  Columns3,
   Download,
   FileSpreadsheet,
   Palette,
-  PenLine,
-  Plus,
   Printer,
   RefreshCw,
+  Rows3,
   Save,
   Trash2,
   X,
 } from "lucide-react";
 import { api } from "./api.js";
+import { resolveConfigForClass } from "../../shared/engine.js";
 
 const EXAM_PRESETS = ["FA-1", "FA-2", "FA-3", "FA-4", "SA-1", "SA-2", "UNIT TEST"];
 
@@ -46,7 +42,6 @@ export default function MyTestStudio({
   students = [],
   masters,
   config,
-  user,
   toast,
 }) {
   const allClasses = (masters?.classes || [])
@@ -63,17 +58,17 @@ export default function MyTestStudio({
   const [session, setSession] = useState(config?.session || "2026-27");
 
   const [classIncharge, setClassIncharge] = useState("");
-  const [inchargeSignature, setInchargeSignature] = useState("");
-  const [principalSignature, setPrincipalSignature] = useState(config?.principalSignature || "");
   const [columns, setColumns] = useState([]);
   const [rows, setRows] = useState([]);
 
   const [activeColor, setActiveColor] = useState("none");
   const [paintMode, setPaintMode] = useState(false);
-  const [saveState, setSaveState] = useState("saved"); // saved | dirty | saving
+  const [saveState, setSaveState] = useState("saved");
   const [loading, setLoading] = useState(false);
   const [exportBusy, setExportBusy] = useState(false);
   const [cbseSubjectsMap, setCbseSubjectsMap] = useState({});
+  const [dragColIdx, setDragColIdx] = useState(null);
+  const [dragRowIdx, setDragRowIdx] = useState(null);
 
   const sheetRef = useRef(null);
   const autoSaveTimer = useRef(null);
@@ -90,27 +85,20 @@ export default function MyTestStudio({
   }, []);
 
   const defaultSubjectsForClass = (cls) => {
+    const classCfg = resolveConfigForClass(config, cls);
     const custom = cbseSubjectsMap?.[String(cls)];
-    if (Array.isArray(custom) && custom.length) {
-      return custom.map((name, i) => ({
-        id: `sub_${i}_${String(name).toLowerCase().replace(/[^a-z0-9]/g, "")}`,
-        name: String(name).toUpperCase(),
-        max: 20,
-        color: "none",
-        teacherName: "",
-        teacherSignature: "",
-      }));
-    }
-    const base = Array.isArray(config?.subjects) && config.subjects.length
-      ? config.subjects.map((s) => s.name || s)
-      : ["HINDI", "ENGLISH", "EVS", "MATHS", "REAS/GK"];
-    return base.map((name, i) => ({
+    const subjectNames =
+      Array.isArray(custom) && custom.length
+        ? custom
+        : Array.isArray(classCfg?.subjects) && classCfg.subjects.length
+          ? classCfg.subjects.map((s) => s.name || s)
+          : ["HINDI", "ENGLISH", "EVS", "MATHS", "REAS/GK"];
+
+    return subjectNames.map((name, i) => ({
       id: `sub_${i}_${String(name).toLowerCase().replace(/[^a-z0-9]/g, "")}`,
       name: String(name).toUpperCase(),
       max: 20,
       color: "none",
-      teacherName: "",
-      teacherSignature: "",
     }));
   };
 
@@ -144,14 +132,10 @@ export default function MyTestStudio({
       if (res?.sheet) {
         const s = res.sheet;
         setClassIncharge(s.classIncharge || "");
-        setInchargeSignature(s.inchargeSignature || "");
-        setPrincipalSignature(s.principalSignature || config?.principalSignature || "");
         setColumns(Array.isArray(s.columns) && s.columns.length ? s.columns : defaultSubjectsForClass(className));
         setRows(Array.isArray(s.rows) && s.rows.length ? s.rows : buildRowsFromClass(className, section));
       } else {
         setClassIncharge("");
-        setInchargeSignature("");
-        setPrincipalSignature(config?.principalSignature || "");
         setColumns(defaultSubjectsForClass(className));
         setRows(buildRowsFromClass(className, section));
       }
@@ -178,8 +162,6 @@ export default function MyTestStudio({
           section,
           examName: effectiveExam,
           classIncharge,
-          inchargeSignature,
-          principalSignature,
           columns,
           rows,
         },
@@ -200,8 +182,6 @@ export default function MyTestStudio({
       section,
       examName: effectiveExam,
       classIncharge,
-      inchargeSignature,
-      principalSignature,
       columns,
       rows,
       ...nextPatch,
@@ -225,8 +205,6 @@ export default function MyTestStudio({
         name: `SUBJECT ${columns.length + 1}`,
         max: 20,
         color: "none",
-        teacherName: "",
-        teacherSignature: "",
       },
     ];
     setColumns(next);
@@ -240,11 +218,11 @@ export default function MyTestStudio({
     scheduleAutoSave({ columns: next });
   };
 
-  const swapColumn = (idx, dir) => {
-    const target = idx + dir;
-    if (target < 0 || target >= columns.length) return;
+  const reorderColumn = (fromIdx, toIdx) => {
+    if (fromIdx === null || fromIdx === toIdx || toIdx < 0 || toIdx >= columns.length) return;
     const next = [...columns];
-    [next[idx], next[target]] = [next[target], next[idx]];
+    const [moved] = next.splice(fromIdx, 1);
+    next.splice(toIdx, 0, moved);
     setColumns(next);
     scheduleAutoSave({ columns: next });
   };
@@ -295,27 +273,22 @@ export default function MyTestStudio({
     scheduleAutoSave({ rows: next });
   };
 
-  const swapRow = (rIdx, dir) => {
-    const target = rIdx + dir;
-    if (target < 0 || target >= rows.length) return;
+  const reorderRow = (fromIdx, toIdx) => {
+    if (fromIdx === null || fromIdx === toIdx || toIdx < 0 || toIdx >= rows.length) return;
     const next = [...rows];
-    [next[rIdx], next[target]] = [next[target], next[rIdx]];
+    const [moved] = next.splice(fromIdx, 1);
+    next.splice(toIdx, 0, moved);
     setRows(next);
     scheduleAutoSave({ rows: next });
   };
 
   const syncClassStudents = () => {
-    const next = buildRowsFromClass(className, section, rows);
-    setRows(next);
-    scheduleAutoSave({ rows: next });
-    toast(`Synced ${next.length} students for Class ${className} - ${section}`);
-  };
-
-  const signSubjectColumn = (idx) => {
-    const teacherName = user?.name || "Teacher";
-    const teacherSignature = user?.signature || "";
-    updateColumn(idx, { teacherName, teacherSignature });
-    toast(`Signed ${columns[idx].name} as ${teacherName}`);
+    const nextRows = buildRowsFromClass(className, section, rows);
+    const nextCols = defaultSubjectsForClass(className);
+    setRows(nextRows);
+    setColumns(nextCols);
+    scheduleAutoSave({ rows: nextRows, columns: nextCols });
+    toast(`Synced ${nextRows.length} students & ${nextCols.length} class subjects`);
   };
 
   const calcRowSummary = (row) => {
@@ -382,29 +355,29 @@ export default function MyTestStudio({
 
       ws.mergeCells(1, 1, 1, totalCols);
       ws.getCell(1, 1).value = "SHREE RAM PUBLIC SR. SEC. SCHOOL, KANHRA (CH. DADRI)";
-      ws.getCell(1, 1).font = { bold: true, size: 14, color: { argb: "FF13465F" } };
+      ws.getCell(1, 1).font = { bold: true, size: 14, color: { argb: "FF000000" } };
       ws.getCell(1, 1).alignment = { horizontal: "center" };
 
       ws.mergeCells(2, 1, 2, totalCols);
       ws.getCell(2, 1).value = `RESULT SHEET · EXAM: ${effectiveExam} · CLASS: ${className} (${section}) · SESSION: ${session} · CLASS INCHARGE: ${classIncharge || "—"}`;
-      ws.getCell(2, 1).font = { bold: true, size: 11 };
+      ws.getCell(2, 1).font = { bold: true, size: 11, color: { argb: "FF000000" } };
       ws.getCell(2, 1).alignment = { horizontal: "center" };
 
       const headerRow = ws.addRow([
         "SR.NO",
         "STUDENT NAME",
         "FATHER'S NAME",
-        ...columns.map((c) => `${c.name} (${c.max})`),
+        ...columns.map((c) => `${c.name} (MM:${c.max})`),
         "TOTAL",
         "%",
         "GRADE",
         "GP",
       ]);
       headerRow.eachCell((cell) => {
-        cell.font = { bold: true, color: { argb: "FFFFFFFF" } };
-        cell.fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FF13465F" } };
+        cell.font = { bold: true, color: { argb: "FF000000" } };
+        cell.fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FFFFFFFF" } };
         cell.alignment = { horizontal: "center", vertical: "middle" };
-        cell.border = { top: { style: "thin" }, left: { style: "thin" }, bottom: { style: "thin" }, right: { style: "thin" } };
+        cell.border = { top: { style: "medium" }, left: { style: "thin" }, bottom: { style: "medium" }, right: { style: "thin" } };
       });
 
       rows.forEach((r, idx) => {
@@ -429,20 +402,20 @@ export default function MyTestStudio({
         "",
         "SUBJECT TEACHER SIGN",
         "",
-        ...columns.map((c) => c.teacherName || "Sign"),
+        ...columns.map(() => ""),
         "",
         "",
         "",
         "",
       ]);
+      sigRow.height = 30;
       sigRow.eachCell((cell) => {
-        cell.font = { bold: true, italic: true };
-        cell.fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FFF8FAFC" } };
+        cell.font = { bold: true };
         cell.border = { top: { style: "thin" }, left: { style: "thin" }, bottom: { style: "thin" }, right: { style: "thin" } };
       });
 
       ws.columns.forEach((col, i) => {
-        col.width = i === 0 ? 8 : i <= 2 ? 22 : 14;
+        col.width = i === 0 ? 8 : i <= 2 ? 22 : 15;
       });
 
       const buf = await wb.xlsx.writeBuffer();
@@ -463,7 +436,7 @@ export default function MyTestStudio({
 
   return (
     <div className="anv-mt-root">
-      {/* Control Toolbar */}
+      {/* Control Toolbar with Colorful Icon Buttons */}
       <div className="card anv-mt-toolbar-card">
         <div className="anv-mt-controls-row">
           <select value={className} onChange={(e) => setClassName(e.target.value)} aria-label="Class">
@@ -496,60 +469,110 @@ export default function MyTestStudio({
             ))}
           </select>
 
-          <button type="button" className="btn" onClick={syncClassStudents} title="Reload students from class">
-            <RefreshCw size={15} /> Sync Students
-          </button>
-          <button type="button" className="btn" onClick={addColumn}>
-            <Plus size={15} /> Add Subject
-          </button>
-          <button type="button" className="btn" onClick={addRow}>
-            <Plus size={15} /> Add Row
-          </button>
+          <div className="anv-mt-icon-bar">
+            <button
+              type="button"
+              className="anv-mt-icon-btn tone-blue"
+              onClick={syncClassStudents}
+              title="Sync Class Students & Subjects"
+              aria-label="Sync Class Students"
+            >
+              <RefreshCw size={17} />
+            </button>
+            <button
+              type="button"
+              className="anv-mt-icon-btn tone-emerald"
+              onClick={addColumn}
+              title="Add Subject Column"
+              aria-label="Add Subject Column"
+            >
+              <Columns3 size={17} />
+            </button>
+            <button
+              type="button"
+              className="anv-mt-icon-btn tone-amber"
+              onClick={addRow}
+              title="Add Student Row"
+              aria-label="Add Student Row"
+            >
+              <Rows3 size={17} />
+            </button>
+            <button
+              type="button"
+              className={`anv-mt-icon-btn tone-purple ${paintMode ? "active" : ""}`}
+              onClick={() => setPaintMode((p) => !p)}
+              title={paintMode ? "Color Mode ON (click cells/headers to highlight)" : "Enable Color Highlight Mode"}
+              aria-label="Toggle Color Mode"
+            >
+              <Palette size={17} />
+            </button>
+            {paintMode && (
+              <div className="anv-mt-palette">
+                {COLOR_PALETTE.map((c) => (
+                  <button
+                    key={c.id}
+                    type="button"
+                    className={`anv-mt-swatch ${activeColor === c.id ? "active" : ""}`}
+                    style={{ background: c.bg || "#ffffff" }}
+                    title={c.label}
+                    onClick={() => setActiveColor(c.id)}
+                  />
+                ))}
+              </div>
+            )}
+          </div>
         </div>
 
         <div className="anv-mt-actions-row">
-          <div className="anv-mt-palette">
-            <button
-              type="button"
-              className={`btn ${paintMode ? "primary" : ""}`}
-              onClick={() => setPaintMode((p) => !p)}
-              title="Toggle cell/column color highlight mode"
-            >
-              <Palette size={15} /> {paintMode ? "Paint ON" : "Color Mode"}
-            </button>
-            {paintMode && COLOR_PALETTE.map((c) => (
-              <button
-                key={c.id}
-                type="button"
-                className={`anv-mt-swatch ${activeColor === c.id ? "active" : ""}`}
-                style={{ background: c.bg || "#ffffff" }}
-                title={c.label}
-                onClick={() => setActiveColor(c.id)}
-              />
-            ))}
-          </div>
+          <span className={`anv-mt-save-badge ${saveState}`}>
+            {saveState === "saving" ? "Saving…" : saveState === "dirty" ? "Pending…" : "Auto-saved ✓"}
+          </span>
 
           <div className="anv-mt-export-group">
-            <span className={`anv-mt-save-badge ${saveState}`}>
-              {saveState === "saving" ? "Saving…" : saveState === "dirty" ? "Pending…" : "Auto-saved ✓"}
-            </span>
-            <button type="button" className="btn" onClick={() => persistSheet()} disabled={saveState === "saving"}>
-              <Save size={15} /> Save
+            <button
+              type="button"
+              className="anv-mt-icon-btn tone-teal"
+              onClick={() => persistSheet()}
+              disabled={saveState === "saving"}
+              title="Save Sheet"
+              aria-label="Save Sheet"
+            >
+              <Save size={17} />
             </button>
-            <button type="button" className="btn" onClick={downloadExcel} disabled={exportBusy}>
-              <FileSpreadsheet size={15} /> Excel
+            <button
+              type="button"
+              className="anv-mt-icon-btn tone-green"
+              onClick={downloadExcel}
+              disabled={exportBusy}
+              title="Download Excel (.xlsx)"
+              aria-label="Download Excel"
+            >
+              <FileSpreadsheet size={17} />
             </button>
-            <button type="button" className="btn primary" onClick={downloadPdf} disabled={exportBusy}>
-              <Download size={15} /> PDF
+            <button
+              type="button"
+              className="anv-mt-icon-btn tone-rose"
+              onClick={downloadPdf}
+              disabled={exportBusy}
+              title="Download PDF"
+              aria-label="Download PDF"
+            >
+              <Download size={17} />
             </button>
-            <button type="button" className="btn" onClick={() => window.print()}>
-              <Printer size={15} /> Print
+            <button
+              type="button"
+              className="anv-mt-icon-btn tone-indigo"
+              onClick={() => window.print()}
+              title="Print Result Sheet"
+              aria-label="Print Result Sheet"
+            >
+              <Printer size={17} />
             </button>
           </div>
         </div>
       </div>
 
-      {/* Printable / Exportable Result Sheet */}
+      {/* Horizontally Scrollable Printable / Exportable Result Sheet */}
       <div className="anv-mt-sheet-scroll">
         <div ref={sheetRef} className="anv-mt-sheet">
           {/* Dual-Logo Header */}
@@ -579,14 +602,14 @@ export default function MyTestStudio({
             <img src="/ncc-logo.png" alt="NCC Logo" className="anv-mt-logo" />
           </div>
 
-          {/* Excel-style Data Table */}
+          {/* Black & White Excel-Style Data Table */}
           {loading ? (
             <div style={{ padding: 32, textAlign: "center", fontWeight: 700 }}>Loading sheet…</div>
           ) : (
             <table className="anv-mt-table">
               <thead>
                 <tr>
-                  <th className="col-sr">SR.<br />NO</th>
+                  <th className="col-sr">SR.NO</th>
                   <th className="col-name">STUDENT NAME</th>
                   <th className="col-father">FATHER'S NAME</th>
                   {columns.map((col, idx) => {
@@ -594,16 +617,31 @@ export default function MyTestStudio({
                     return (
                       <th
                         key={col.id}
+                        className="col-subj"
+                        draggable
+                        onDragStart={() => setDragColIdx(idx)}
+                        onDragOver={(e) => e.preventDefault()}
+                        onDrop={() => {
+                          reorderColumn(dragColIdx, idx);
+                          setDragColIdx(null);
+                        }}
                         style={colColor?.bg ? { background: colColor.bg, color: colColor.text || "#0f172a" } : undefined}
                         onClick={() => {
                           if (paintMode) updateColumn(idx, { color: activeColor });
                         }}
+                        title="Drag to reorder column"
                       >
-                        <div className="anv-mt-th-ctrl anv-mt-no-print">
-                          <button type="button" onClick={(e) => { e.stopPropagation(); swapColumn(idx, -1); }} title="Move Left"><ArrowLeft size={11} /></button>
-                          <button type="button" onClick={(e) => { e.stopPropagation(); swapColumn(idx, 1); }} title="Move Right"><ArrowRight size={11} /></button>
-                          <button type="button" onClick={(e) => { e.stopPropagation(); removeColumn(idx); }} title="Remove Subject"><X size={11} /></button>
-                        </div>
+                        <button
+                          type="button"
+                          className="anv-mt-th-del anv-mt-no-print"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            removeColumn(idx);
+                          }}
+                          title="Remove Subject"
+                        >
+                          <X size={11} />
+                        </button>
                         <input
                           className="anv-mt-th-name"
                           value={col.name}
@@ -633,14 +671,26 @@ export default function MyTestStudio({
                 {rows.map((row, rIdx) => {
                   const sum = calcRowSummary(row);
                   return (
-                    <tr key={row.id || rIdx}>
-                      <td className="col-sr">
+                    <tr
+                      key={row.id || rIdx}
+                      draggable
+                      onDragStart={() => setDragRowIdx(rIdx)}
+                      onDragOver={(e) => e.preventDefault()}
+                      onDrop={() => {
+                        reorderRow(dragRowIdx, rIdx);
+                        setDragRowIdx(null);
+                      }}
+                    >
+                      <td className="col-sr" title="Drag row to reorder">
                         <span>{rIdx + 1}</span>
-                        <div className="anv-mt-row-ctrl anv-mt-no-print">
-                          <button type="button" onClick={() => swapRow(rIdx, -1)} title="Move Up"><ArrowUp size={10} /></button>
-                          <button type="button" onClick={() => swapRow(rIdx, 1)} title="Move Down"><ArrowDown size={10} /></button>
-                          <button type="button" onClick={() => removeRow(rIdx)} title="Remove Row"><Trash2 size={10} /></button>
-                        </div>
+                        <button
+                          type="button"
+                          className="anv-mt-row-del anv-mt-no-print"
+                          onClick={() => removeRow(rIdx)}
+                          title="Remove Row"
+                        >
+                          <Trash2 size={10} />
+                        </button>
                       </td>
                       <td>
                         <input
@@ -688,47 +738,13 @@ export default function MyTestStudio({
               <tfoot>
                 <tr className="anv-mt-sig-row">
                   <td colSpan={3} style={{ textAlign: "left", paddingLeft: 10, fontWeight: 800 }}>
-                    SUBJECT TEACHER SIGNATURE
+                    SUBJECT TEACHER SIGN
                   </td>
-                  {columns.map((col, idx) => (
-                    <td key={col.id} className="anv-mt-sig-cell">
-                      {col.teacherSignature && (
-                        <img src={col.teacherSignature} alt={col.teacherName || "Sign"} />
-                      )}
-                      <input
-                        className="anv-mt-sig-name"
-                        value={col.teacherName || ""}
-                        onChange={(e) => updateColumn(idx, { teacherName: e.target.value })}
-                        placeholder="Teacher Name"
-                      />
-                      <button
-                        type="button"
-                        className="anv-mt-sign-btn anv-mt-no-print"
-                        onClick={() => signSubjectColumn(idx)}
-                        title="Stamp my signature & name"
-                      >
-                        <PenLine size={11} /> Sign
-                      </button>
-                    </td>
+                  {columns.map((col) => (
+                    <td key={col.id} className="anv-mt-sig-blank" />
                   ))}
-                  <td colSpan={4} className="anv-mt-footer-signs">
-                    <div>
-                      {inchargeSignature && <img src={inchargeSignature} alt="Incharge" />}
-                      <span>Class Incharge</span>
-                      <button
-                        type="button"
-                        className="anv-mt-sign-btn anv-mt-no-print"
-                        onClick={() => {
-                          const nextName = classIncharge || user?.name || "";
-                          const nextSig = user?.signature || "";
-                          setClassIncharge(nextName);
-                          setInchargeSignature(nextSig);
-                          scheduleAutoSave({ classIncharge: nextName, inchargeSignature: nextSig });
-                        }}
-                      >
-                        <Check size={11} /> Sign
-                      </button>
-                    </div>
+                  <td colSpan={4} className="anv-mt-sig-blank">
+                    <span className="anv-mt-sig-lbl">CLASS INCHARGE / PRINCIPAL</span>
                   </td>
                 </tr>
               </tfoot>
