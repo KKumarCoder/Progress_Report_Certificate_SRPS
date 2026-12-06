@@ -5149,6 +5149,37 @@ html.dark-theme .anv-cbse-final-btn.locked {
   background: #fef2f2 !important;
 }
 
+/* Active Row & Cell Focus Highlight (so teacher always sees exact student row) */
+.anv-mt-table tbody tr:focus-within td.col-sr,
+.anv-mt-table tbody tr:focus-within td.col-adm,
+.anv-mt-table tbody tr:focus-within td.col-name,
+.anv-mt-table tbody tr:focus-within td:not([style*="background"]) {
+  background: #dbeafe !important;
+}
+
+.anv-mt-table tbody tr:focus-within td {
+  box-shadow: inset 0 2px 0 #2563eb, inset 0 -2px 0 #2563eb;
+}
+
+.anv-mt-table tbody tr:focus-within td.col-sr {
+  box-shadow: inset 4px 0 0 #1d4ed8, inset 0 2px 0 #2563eb, inset 0 -2px 0 #2563eb;
+  color: #1e3a8a !important;
+}
+
+.anv-mt-table tbody tr:focus-within td.col-name {
+  box-shadow: 3px 0 6px -2px rgba(37, 99, 235, 0.35), inset 0 2px 0 #2563eb, inset 0 -2px 0 #2563eb;
+}
+
+.anv-mt-table tbody tr:focus-within td.col-name .anv-mt-cell-text {
+  font-weight: 800;
+  color: #1e3a8a !important;
+}
+
+.anv-mt-table tbody td:focus-within {
+  outline: 2.5px solid #1d4ed8;
+  outline-offset: -2.5px;
+}
+
 .anv-mt-th-del:hover {
   color: #dc2626;
 }
