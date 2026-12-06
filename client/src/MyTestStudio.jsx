@@ -569,6 +569,9 @@ export default function MyTestStudio({
   const downloadPdf = async () => {
     if (!sheetRef.current) return;
     setExportBusy(true);
+    const scroller = sheetRef.current.parentElement;
+    const prevScrollLeft = scroller ? scroller.scrollLeft : 0;
+    if (scroller) scroller.scrollLeft = 0;
     try {
       const [{ default: html2canvas }, { jsPDF }] = await Promise.all([
         import("html2canvas"),
@@ -578,21 +581,64 @@ export default function MyTestStudio({
         scale: 2,
         useCORS: true,
         backgroundColor: "#ffffff",
+        scrollX: 0,
+        scrollY: 0,
         onclone: (doc) => {
           doc.querySelectorAll(".anv-mt-no-print").forEach((el) => {
             el.style.display = "none";
           });
+          const scrollEl = doc.querySelector(".anv-mt-sheet-scroll");
+          if (scrollEl) {
+            scrollEl.scrollLeft = 0;
+            scrollEl.style.overflow = "visible";
+          }
+          const sheetEl = doc.querySelector(".anv-mt-sheet");
+          if (sheetEl) {
+            sheetEl.style.width = "fit-content";
+            sheetEl.style.minWidth = "auto";
+            sheetEl.style.maxWidth = "none";
+            sheetEl.style.boxShadow = "none";
+          }
+          const headerEl = doc.querySelector(".anv-mt-header");
+          if (headerEl) {
+            headerEl.style.position = "static";
+            headerEl.style.maxWidth = "none";
+          }
+          doc.querySelectorAll(".anv-mt-table th.col-sr, .anv-mt-table td.col-sr, .anv-mt-table th.col-adm, .anv-mt-table td.col-adm, .anv-mt-table th.col-name, .anv-mt-table td.col-name").forEach((el) => {
+            el.style.position = "static";
+            el.style.left = "auto";
+            el.style.boxShadow = "none";
+          });
+          doc.querySelectorAll(".anv-mt-th-name").forEach((inp) => {
+            const span = doc.createElement("div");
+            span.textContent = inp.value;
+            span.style.fontWeight = "800";
+            span.style.fontSize = "11px";
+            span.style.textAlign = "center";
+            span.style.padding = "3px 4px";
+            span.style.whiteSpace = "nowrap";
+            span.style.color = inp.style.color || "#0f172a";
+            inp.replaceWith(span);
+          });
         },
       });
       const pdf = new jsPDF({ orientation: "landscape", unit: "mm", format: "a4" });
-      const pdfW = 297;
-      const pdfH = Math.min(210, (canvas.height * pdfW) / canvas.width);
-      pdf.addImage(canvas.toDataURL("image/png"), "PNG", 0, 0, pdfW, pdfH);
+      const pageW = pdf.internal.pageSize.getWidth();
+      const pageH = pdf.internal.pageSize.getHeight();
+      const margin = 5;
+      const maxW = pageW - margin * 2;
+      const maxH = pageH - margin * 2;
+      const ratio = Math.min(maxW / canvas.width, maxH / canvas.height);
+      const imgW = canvas.width * ratio;
+      const imgH = canvas.height * ratio;
+      const x = (pageW - imgW) / 2;
+      pdf.addImage(canvas.toDataURL("image/png"), "PNG", x, margin, imgW, imgH);
       pdf.save(`MyTest_${effectiveExam}_Class_${className}_${section}_${session}.pdf`);
       toast("PDF downloaded");
     } catch (e) {
       toast("PDF download failed: " + (e?.message || ""), true);
     } finally {
+      if (scroller) scroller.scrollLeft = prevScrollLeft;
       setExportBusy(false);
     }
   };
