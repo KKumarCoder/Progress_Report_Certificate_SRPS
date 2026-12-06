@@ -2770,6 +2770,110 @@ const requireMyTestAccess = (req, res, next) =>
     : next(fail(403, "My_Test module is not assigned to your account"));
 
 app.get(
+  "/api/my-test/performance",
+  requireMyTestAccess,
+  wrap(async (req, res) => {
+    const session = validSession(req.query.session || (await config()).session);
+    const examFilter = String(req.query.examName || "ALL").trim().toUpperCase();
+    const subjectFilter = String(req.query.subject || "ALL").trim().toUpperCase();
+    const teacherId = String(req.query.teacherId || "").trim();
+
+    const query = { session, locked: true };
+    if (examFilter && examFilter !== "ALL") query.examName = examFilter;
+
+    const [sheets, allTeachers] = await Promise.all([
+      MyTestSheet.find(query).sort({ className: 1, section: 1, examName: 1 }).lean(),
+      User.find({ role: "teacher", active: true }).select("name designation assignments").sort({ name: 1 }).lean(),
+    ]);
+
+    let targetUser = null;
+    if (req.user.role === "teacher") {
+      targetUser = req.user;
+    } else if (teacherId && teacherId !== "ALL") {
+      targetUser = allTeachers.find((t) => String(t._id) === teacherId) || null;
+    }
+
+    const filteredSheets = targetUser
+      ? sheets.filter(
+          (s) =>
+            String(s.lockedBy || "") === String(targetUser._id) ||
+            (targetUser.assignments || []).some(
+              (a) =>
+                String(a.className || "").trim().toLowerCase() === String(s.className || "").trim().toLowerCase() &&
+                String(a.section || "").trim().toLowerCase() === String(s.section || "").trim().toLowerCase(),
+            ),
+        )
+      : sheets;
+
+    const items = [];
+    for (const s of filteredSheets) {
+      const cols = Array.isArray(s.columns) ? s.columns : [];
+      const rows = Array.isArray(s.rows) ? s.rows : [];
+      if (!rows.length) continue;
+
+      const matchedTeacher =
+        allTeachers.find((t) =>
+          (t.assignments || []).some(
+            (a) =>
+              String(a.className || "").trim().toLowerCase() === String(s.className || "").trim().toLowerCase() &&
+              String(a.section || "").trim().toLowerCase() === String(s.section || "").trim().toLowerCase(),
+          ),
+        )?.name ||
+        s.lockedByName ||
+        s.classIncharge ||
+        "";
+
+      for (const col of cols) {
+        const subjName = String(col.name || "").trim().toUpperCase();
+        if (!subjName) continue;
+        if (subjectFilter && subjectFilter !== "ALL" && subjName !== subjectFilter) continue;
+
+        const maxPerStudent = Number(col.max) || 0;
+        let totalObtained = 0;
+        let totalMax = 0;
+
+        for (const r of rows) {
+          const raw = String(r?.marks?.[col.id] ?? "").trim().toUpperCase();
+          if (raw === "") continue;
+          const n = raw === "AB" || raw === "A" ? 0 : Number(raw);
+          if (Number.isFinite(n)) {
+            totalObtained += n;
+            totalMax += maxPerStudent;
+          }
+        }
+
+        const resultPct = totalMax > 0 ? Math.round((totalObtained / totalMax) * 1000) / 10 : 0;
+        items.push({
+          sheetId: String(s._id),
+          className: s.className,
+          section: s.section,
+          examName: s.examName,
+          subject: subjName,
+          studentCount: rows.length,
+          maxMarks: maxPerStudent,
+          resultPct,
+          teacherName: matchedTeacher,
+          lockedAt: s.lockedAt || s.updatedAt,
+        });
+      }
+    }
+
+    const averageResultPct = items.length
+      ? Math.round((items.reduce((acc, it) => acc + it.resultPct, 0) / items.length) * 10) / 10
+      : 0;
+
+    res.json({
+      session,
+      items,
+      averageResultPct,
+      teachers: ["admin", "principal"].includes(req.user.role)
+        ? allTeachers.map((t) => ({ _id: String(t._id), name: t.name, designation: t.designation || "" }))
+        : [],
+    });
+  }),
+);
+
+app.get(
   "/api/my-test",
   requireMyTestAccess,
   wrap(async (req, res) => {

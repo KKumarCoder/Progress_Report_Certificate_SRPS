@@ -4,6 +4,7 @@ import CbseReportConfig from "./CbseReportConfig.jsx";
 import BoardMarksheets from "./BoardMarksheets.jsx";
 import PublicMarksheet from "./PublicMarksheet.jsx";
 import MyTestStudio from "./MyTestStudio.jsx";
+import MyTestPerformance from "./MyTestPerformance.jsx";
 import { exportStudentPhotos } from "./photoExport.js";
 import React, { useState, useEffect, useRef } from "react";
 import { createRoot } from "react-dom/client";
@@ -501,6 +502,8 @@ function App() {
         : "studio"
     ),
     [cbseMenuOpen, setCbseMenuOpen] = useState(false),
+    [myTestSubTab, setMyTestSubTab] = useState("sheet"),
+    [myTestMenuOpen, setMyTestMenuOpen] = useState(false),
     [selected, setSelected] = useState(null),
     [sidebar, setSidebar] = useState(false),
     [collapsed, setCollapsed] = useState(() => {
@@ -1062,6 +1065,67 @@ function App() {
                 </div>
               );
             }
+            if (id === "my_test") {
+              const isMtActive = page === "my_test";
+              return (
+                <div key={id} className="nav-group">
+                  <button
+                    className={isMtActive ? "active" : ""}
+                    onClick={() => {
+                      if (!isMtActive) {
+                        navigate("my_test");
+                      }
+                      setMyTestMenuOpen((o) => !o);
+                    }}
+                    title={label}
+                  >
+                    <span className={`nav-icon-badge color-${colorClass} ${isMtActive ? "active-glow" : ""}`}>
+                      <Icon size={18} />
+                    </span>
+                    <span className="nav-label-text" style={{ display: "flex", alignItems: "center", justifyContent: "space-between", flex: 1 }}>
+                      <span>{label}</span>
+                      {myTestMenuOpen ? <ChevronDown size={14} opacity={0.6} /> : <ChevronRight size={14} opacity={0.6} />}
+                    </span>
+                    {isMtActive && <span className="nav-dot" />}
+                  </button>
+                  {myTestMenuOpen && (
+                    <div className="nav-sub-menu">
+                      <div className="nav-sub-header">MY_TEST</div>
+                      <button
+                        className={`nav-sub-btn ${isMtActive && myTestSubTab === "sheet" ? "active" : ""}`}
+                        onClick={() => {
+                          setMyTestSubTab("sheet");
+                          navigate("my_test");
+                          if (collapsed) setMyTestMenuOpen(false);
+                          if (window.innerWidth <= 800) setSidebar(false);
+                        }}
+                        title="Test Result Sheet"
+                      >
+                        <span className="nav-sub-icon-pill">
+                          <ClipboardCheck size={14} />
+                        </span>
+                        <span className="nav-sub-label">Test Result Sheet</span>
+                      </button>
+                      <button
+                        className={`nav-sub-btn ${isMtActive && myTestSubTab === "performance" ? "active" : ""}`}
+                        onClick={() => {
+                          setMyTestSubTab("performance");
+                          navigate("my_test");
+                          if (collapsed) setMyTestMenuOpen(false);
+                          if (window.innerWidth <= 800) setSidebar(false);
+                        }}
+                        title="Average Performance"
+                      >
+                        <span className="nav-sub-icon-pill">
+                          <Award size={14} />
+                        </span>
+                        <span className="nav-sub-label">Average Performance</span>
+                      </button>
+                    </div>
+                  )}
+                </div>
+              );
+            }
             return (
               <button
                 key={id}
@@ -1343,13 +1407,39 @@ function App() {
           )}
 
           {page === "my_test" && (
-            <MyTestStudio
-              students={students}
-              masters={masters}
-              config={config}
-              user={user}
-              toast={toast}
-            />
+            <>
+              <div className="anv-mt-subtabs anv-mt-no-print">
+                <button
+                  type="button"
+                  className={`anv-mt-subtab ${myTestSubTab === "sheet" ? "active" : ""}`}
+                  onClick={() => setMyTestSubTab("sheet")}
+                >
+                  Test Result Sheet
+                </button>
+                <button
+                  type="button"
+                  className={`anv-mt-subtab ${myTestSubTab === "performance" ? "active" : ""}`}
+                  onClick={() => setMyTestSubTab("performance")}
+                >
+                  Average Performance
+                </button>
+              </div>
+              {myTestSubTab === "performance" ? (
+                <MyTestPerformance
+                  config={config}
+                  user={user}
+                  toast={toast}
+                />
+              ) : (
+                <MyTestStudio
+                  students={students}
+                  masters={masters}
+                  config={config}
+                  user={user}
+                  toast={toast}
+                />
+              )}
+            </>
           )}
 
           {page === "cbse_studio" &&
