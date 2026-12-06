@@ -2649,9 +2649,21 @@ const boardMemory = multer({
   storage: multer.memoryStorage(),
   limits: { fileSize: 12 * 1024 * 1024, files: 1 },
 });
+const requireBoardMarksheetAccess = (req, _res, next) => {
+  const allowed =
+    ["admin", "principal"].includes(req.user.role) ||
+    (req.user.assignments || []).some((a) =>
+      ["10", "12"].includes(String(a?.className || "").trim()),
+    );
+  return allowed
+    ? next()
+    : next(fail(403, "Board Marksheets (10 & 12) is only available for Class 10 & 12 teachers"));
+};
+
 app.get(
   "/api/board-marksheets",
   requireModule("cbse_studio"),
+  requireBoardMarksheetAccess,
   wrap(async (req, res) => {
     const session = validSession(req.query.session || (await config()).session);
     const query = { active: true, className: { $in: ["10", "12"] } };
@@ -2674,6 +2686,7 @@ app.get(
 app.post(
   "/api/board-marksheets/:studentId/:session",
   requireModule("cbse_studio"),
+  requireBoardMarksheetAccess,
   boardMemory.single("file"),
   wrap(async (req, res) => {
     const student = await accessible(req, req.params.studentId);
@@ -2742,6 +2755,7 @@ app.get(
 app.delete(
   "/api/board-marksheets/:studentId/:session",
   requireModule("cbse_studio"),
+  requireBoardMarksheetAccess,
   wrap(async (req, res) => {
     await accessible(req, req.params.studentId);
     const session = validSession(req.params.session);

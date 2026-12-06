@@ -1018,22 +1018,27 @@ function App() {
                         </span>
                         <span className="nav-sub-label">CBSE Report Studio</span>
                       </button>
-                      <button
-                        className={`nav-sub-btn ${isCbseActive && cbseSubTab === "board" ? "active" : ""}`}
-                        onClick={() => {
-                          setCbseSubTab("board");
-                          setSelected(null);
-                          setPage("cbse_studio");
-                          if (collapsed) setCbseMenuOpen(false);
-                          if (window.innerWidth <= 800) setSidebar(false);
-                        }}
-                        title="Board Marksheets (10 & 12)"
-                      >
-                        <span className="nav-sub-icon-pill">
-                          <Upload size={14} />
-                        </span>
-                        <span className="nav-sub-label">Board Marksheets (10 &amp; 12)</span>
-                      </button>
+                      {(["admin", "principal"].includes(user.role) ||
+                        (user.assignments || []).some((a) =>
+                          ["10", "12"].includes(String(a?.className || "").trim()),
+                        )) && (
+                        <button
+                          className={`nav-sub-btn ${isCbseActive && cbseSubTab === "board" ? "active" : ""}`}
+                          onClick={() => {
+                            setCbseSubTab("board");
+                            setSelected(null);
+                            setPage("cbse_studio");
+                            if (collapsed) setCbseMenuOpen(false);
+                            if (window.innerWidth <= 800) setSidebar(false);
+                          }}
+                          title="Board Marksheets (10 & 12)"
+                        >
+                          <span className="nav-sub-icon-pill">
+                            <Upload size={14} />
+                          </span>
+                          <span className="nav-sub-label">Board Marksheets (10 &amp; 12)</span>
+                        </button>
+                      )}
                       {["admin", "principal"].includes(user.role) && (
                         <button
                           className={`nav-sub-btn ${isCbseActive && cbseSubTab === "configure" ? "active" : ""}`}
@@ -1347,7 +1352,12 @@ function App() {
             />
           )}
 
-          {page === "cbse_studio" && cbseSubTab === "board" && (
+          {page === "cbse_studio" &&
+            cbseSubTab === "board" &&
+            (["admin", "principal"].includes(user.role) ||
+              (user.assignments || []).some((a) =>
+                ["10", "12"].includes(String(a?.className || "").trim()),
+              )) && (
             <BoardMarksheets
               config={config}
               toast={toast}
