@@ -506,7 +506,7 @@ export default function MyTestStudio({
       const ExcelJS = (await import("exceljs")).default;
       const wb = new ExcelJS.Workbook();
       const ws = wb.addWorksheet(`${effectiveExam} Class ${className}`);
-      const totalCols = 3 + columns.length + 4;
+      const totalCols = 4 + columns.length + 4;
 
       ws.mergeCells(1, 1, 1, totalCols);
       ws.getCell(1, 1).value = "SHREE RAM PUBLIC SR. SEC. SCHOOL, KANHRA (CH. DADRI)";
@@ -526,6 +526,7 @@ export default function MyTestStudio({
 
       const headerRow = ws.addRow([
         "SR.NO",
+        "ADM. NO.",
         "STUDENT NAME",
         "FATHER'S NAME",
         ...columns.map((c) => `${c.name} (MM:${c.max})`),
@@ -543,8 +544,10 @@ export default function MyTestStudio({
 
       rows.forEach((r, idx) => {
         const sum = calcRowSummary(r);
+        const admNo = r.admissionNo || students.find((s) => String(s._id) === String(r.studentId))?.admissionNo || "";
         const row = ws.addRow([
           idx + 1,
+          admNo,
           r.name,
           r.fatherName,
           ...columns.map((c) => r.marks?.[c.id] ?? ""),
@@ -555,11 +558,12 @@ export default function MyTestStudio({
         ]);
         row.eachCell((cell, colIdx) => {
           cell.border = { top: { style: "thin" }, left: { style: "thin" }, bottom: { style: "thin" }, right: { style: "thin" } };
-          if (colIdx > 3 || colIdx === 1) cell.alignment = { horizontal: "center" };
+          if (colIdx > 4 || colIdx <= 2) cell.alignment = { horizontal: "center" };
         });
       });
 
       const sigRow = ws.addRow([
+        "",
         "",
         "SUBJECT TEACHER SIGN",
         "",
@@ -866,6 +870,7 @@ export default function MyTestStudio({
               <thead>
                 <tr>
                   <th className="col-sr">SR.NO</th>
+                  <th className="col-adm">ADM. NO.</th>
                   <th className="col-name">STUDENT NAME</th>
                   <th className="col-father">FATHER'S NAME</th>
                   {columns.map((col, idx) => {
@@ -902,6 +907,7 @@ export default function MyTestStudio({
                         )}
                         <input
                           className="anv-mt-th-name"
+                          size={Math.max(4, String(col.name || "").length)}
                           value={col.name}
                           disabled={isLocked}
                           onChange={(e) => updateColumn(idx, { name: e.target.value.toUpperCase() })}
@@ -956,6 +962,15 @@ export default function MyTestStudio({
                           </button>
                         )}
                       </td>
+                      <td className="col-adm">
+                        <input
+                          className="anv-mt-cell-num"
+                          value={row.admissionNo || students.find((s) => String(s._id) === String(row.studentId))?.admissionNo || ""}
+                          disabled={isLocked}
+                          onChange={(e) => updateRow(rIdx, { admissionNo: e.target.value })}
+                          placeholder="Adm"
+                        />
+                      </td>
                       <td className="col-name">
                         <input
                           className="anv-mt-cell-text"
@@ -992,6 +1007,7 @@ export default function MyTestStudio({
                           >
                             <input
                               className="anv-mt-cell-num"
+                              size={4}
                               value={row.marks?.[col.id] ?? ""}
                               disabled={isLocked}
                               onChange={(e) => updateCellMark(rIdx, col.id, e.target.value, col.max)}
@@ -1011,7 +1027,7 @@ export default function MyTestStudio({
               </tbody>
               <tfoot>
                 <tr className="anv-mt-sig-row">
-                  <td colSpan={3} style={{ textAlign: "left", paddingLeft: 10, fontWeight: 800 }}>
+                  <td colSpan={4} style={{ textAlign: "left", paddingLeft: 10, fontWeight: 800 }}>
                     SUBJECT TEACHER SIGN
                   </td>
                   {columns.map((col) => (

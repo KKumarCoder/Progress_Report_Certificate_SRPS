@@ -5035,9 +5035,9 @@ html.dark-theme .anv-cbse-final-btn.locked {
   position: sticky;
   left: 0;
   z-index: 3;
-  width: 54px;
-  min-width: 54px;
-  max-width: 54px;
+  width: 46px;
+  min-width: 46px;
+  max-width: 46px;
   font-weight: 700;
   border-left: 1px solid #0f172a;
   background: #ffffff;
@@ -5045,17 +5045,30 @@ html.dark-theme .anv-cbse-final-btn.locked {
 }
 
 .anv-mt-table thead th.col-sr,
+.anv-mt-table thead th.col-adm,
 .anv-mt-table thead th.col-name {
   z-index: 5;
+}
+
+.anv-mt-table th.col-adm,
+.anv-mt-table td.col-adm {
+  position: sticky;
+  left: 46px;
+  z-index: 3;
+  width: 68px;
+  min-width: 68px;
+  max-width: 68px;
+  font-weight: 700;
+  background: #ffffff;
 }
 
 .anv-mt-table th.col-name,
 .anv-mt-table td.col-name {
   position: sticky;
-  left: 54px;
+  left: 114px;
   z-index: 3;
-  min-width: 175px;
-  max-width: 195px;
+  min-width: 160px;
+  max-width: 185px;
   background: #ffffff;
   box-shadow: 3px 0 6px -2px rgba(15, 23, 42, 0.16);
 }
@@ -5065,11 +5078,14 @@ html.dark-theme .anv-cbse-final-btn.locked {
 }
 
 .anv-mt-table th.col-father {
-  min-width: 175px;
+  min-width: 155px;
 }
 
 .anv-mt-table th.col-subj {
-  min-width: 120px;
+  width: 1%;
+  min-width: 68px;
+  max-width: 110px;
+  padding: 6px 4px;
   position: relative;
   cursor: grab;
 }
@@ -5587,17 +5603,32 @@ html.dark-theme .anv-mt-lock-btn:not(.ready),
 
   .anv-mt-table th.col-sr,
   .anv-mt-table td.col-sr {
-    width: 36px;
-    min-width: 36px;
-    max-width: 36px;
+    width: 32px;
+    min-width: 32px;
+    max-width: 32px;
+    padding: 4px 2px;
+  }
+
+  .anv-mt-table th.col-adm,
+  .anv-mt-table td.col-adm {
+    left: 32px;
+    width: 50px;
+    min-width: 50px;
+    max-width: 50px;
     padding: 4px 2px;
   }
 
   .anv-mt-table th.col-name,
   .anv-mt-table td.col-name {
-    left: 36px;
-    min-width: 122px;
-    max-width: 132px;
+    left: 82px;
+    min-width: 112px;
+    max-width: 122px;
+  }
+
+  .anv-mt-table th.col-subj {
+    min-width: 60px;
+    max-width: 92px;
+    padding: 5px 3px;
   }
 
   .anv-mt-table td.col-name .anv-mt-cell-text {
