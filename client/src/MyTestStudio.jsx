@@ -613,56 +613,58 @@ export default function MyTestStudio({
       {/* Control Toolbar with Colorful Icon Buttons */}
       <div className="card anv-mt-toolbar-card">
         <div className="anv-mt-controls-row">
-          <select
-            value={className}
-            onChange={(e) => {
-              const nextCls = e.target.value;
-              setClassName(nextCls);
-              if (isTeacher) {
-                const nextSecs = teacherAssignments
-                  .filter((a) => a.className.toLowerCase() === nextCls.toLowerCase())
-                  .map((a) => a.section);
-                if (nextSecs.length && !nextSecs.includes(section)) {
-                  setSection(nextSecs[0]);
+          <div className="anv-mt-filters-grid">
+            <select
+              value={className}
+              onChange={(e) => {
+                const nextCls = e.target.value;
+                setClassName(nextCls);
+                if (isTeacher) {
+                  const nextSecs = teacherAssignments
+                    .filter((a) => a.className.toLowerCase() === nextCls.toLowerCase())
+                    .map((a) => a.section);
+                  if (nextSecs.length && !nextSecs.includes(section)) {
+                    setSection(nextSecs[0]);
+                  }
                 }
-              }
-            }}
-            disabled={isTeacher && availableClasses.length <= 1}
-            aria-label="Class"
-          >
-            {availableClasses.map((c) => (
-              <option key={c} value={c}>Class {c}</option>
-            ))}
-          </select>
-          <select
-            value={section}
-            onChange={(e) => setSection(e.target.value)}
-            disabled={isTeacher && availableSections.length <= 1}
-            aria-label="Section"
-          >
-            {availableSections.map((s) => (
-              <option key={s} value={s}>{s}</option>
-            ))}
-          </select>
-          <select value={examName} onChange={(e) => setExamName(e.target.value)} aria-label="Exam">
-            {EXAM_PRESETS.map((ex) => (
-              <option key={ex} value={ex}>{ex}</option>
-            ))}
-            <option value="__CUSTOM__">Custom Exam…</option>
-          </select>
+              }}
+              disabled={isTeacher && availableClasses.length <= 1}
+              aria-label="Class"
+            >
+              {availableClasses.map((c) => (
+                <option key={c} value={c}>Class {c}</option>
+              ))}
+            </select>
+            <select
+              value={section}
+              onChange={(e) => setSection(e.target.value)}
+              disabled={isTeacher && availableSections.length <= 1}
+              aria-label="Section"
+            >
+              {availableSections.map((s) => (
+                <option key={s} value={s}>{s}</option>
+              ))}
+            </select>
+            <select value={examName} onChange={(e) => setExamName(e.target.value)} aria-label="Exam">
+              {EXAM_PRESETS.map((ex) => (
+                <option key={ex} value={ex}>{ex}</option>
+              ))}
+              <option value="__CUSTOM__">Custom Exam…</option>
+            </select>
+            <select value={session} onChange={(e) => setSession(e.target.value)} aria-label="Session">
+              {[...new Set([config?.session || "2026-27", "2025-26", "2026-27"])].map((s) => (
+                <option key={s} value={s}>{s}</option>
+              ))}
+            </select>
+          </div>
           {examName === "__CUSTOM__" && (
             <input
               value={customExam}
               onChange={(e) => setCustomExam(e.target.value)}
               placeholder="Exam name"
-              style={{ width: 120 }}
+              className="anv-mt-custom-exam"
             />
           )}
-          <select value={session} onChange={(e) => setSession(e.target.value)} aria-label="Session">
-            {[...new Set([config?.session || "2026-27", "2025-26", "2026-27"])].map((s) => (
-              <option key={s} value={s}>{s}</option>
-            ))}
-          </select>
 
           <div className="anv-mt-icon-bar">
             <button
