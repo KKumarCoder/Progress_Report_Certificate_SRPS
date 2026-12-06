@@ -329,9 +329,71 @@ export default function MyTestStudio({
 
   const updateColumn = (idx, patch) => {
     if (isLocked) return;
+    if (columns[idx]?.locked && !Object.prototype.hasOwnProperty.call(patch, "locked")) return;
     const next = columns.map((c, i) => (i === idx ? { ...c, ...patch } : c));
     setColumns(next);
     scheduleAutoSave({ columns: next });
+  };
+
+  const toggleColumnLock = (idx) => {
+    if (isLocked) return;
+    const col = columns[idx];
+    if (!col) return;
+    if (!col.locked) {
+      const blankCount = rows.filter(
+        (r) => String(r.marks?.[col.id] ?? "").trim() === "",
+      ).length;
+      const msg =
+        blankCount > 0
+          ? `Lock ${col.name}? ${blankCount} blank cell${blankCount === 1 ? "" : "s"} will be marked as AB automatically.`
+          : `Lock ${col.name} column?`;
+      if (!window.confirm(msg)) return;
+      const nextCols = columns.map((c, i) =>
+        i === idx ? { ...c, locked: true } : c,
+      );
+      const nextRows = rows.map((r) => {
+        const cur = String(r.marks?.[col.id] ?? "").trim();
+        if (cur !== "") return r;
+        return {
+          ...r,
+          marks: { ...(r.marks || {}), [col.id]: "AB" },
+        };
+      });
+      setColumns(nextCols);
+      setRows(nextRows);
+      clearTimeout(autoSaveTimer.current);
+      persistSheet({
+        session,
+        className,
+        section,
+        examName: effectiveExam,
+        classIncharge,
+        columns: nextCols,
+        rows: nextRows,
+      });
+      toast(
+        blankCount > 0
+          ? `${col.name} locked (${blankCount} blank → AB)`
+          : `${col.name} locked`,
+      );
+    } else {
+      if (!window.confirm(`Unlock ${col.name} column for editing?`)) return;
+      const nextCols = columns.map((c, i) =>
+        i === idx ? { ...c, locked: false } : c,
+      );
+      setColumns(nextCols);
+      clearTimeout(autoSaveTimer.current);
+      persistSheet({
+        session,
+        className,
+        section,
+        examName: effectiveExam,
+        classIncharge,
+        columns: nextCols,
+        rows,
+      });
+      toast(`${col.name} unlocked`);
+    }
   };
 
   const addColumn = () => {
@@ -351,6 +413,7 @@ export default function MyTestStudio({
 
   const removeColumn = (idx) => {
     if (isLocked) return;
+    if (columns[idx]?.locked) return toast("Unlock this subject column before removing", true);
     if (columns.length <= 1) return toast("At least 1 subject column is required", true);
     const next = columns.filter((_, i) => i !== idx);
     setColumns(next);
@@ -376,6 +439,7 @@ export default function MyTestStudio({
 
   const updateCellMark = (rIdx, colId, value, max = 100) => {
     if (isLocked) return;
+    if (columns.find((c) => c.id === colId)?.locked) return;
     const clean = value.trim().toUpperCase();
     if (clean !== "" && clean !== "A" && clean !== "AB") {
       const n = Number(clean);
@@ -878,7 +942,7 @@ export default function MyTestStudio({
                     return (
                       <th
                         key={col.id}
-                        className="col-subj"
+                        className={`col-subj ${col.locked ? "is-col-locked" : ""}`}
                         draggable={!isLocked}
                         onDragStart={() => !isLocked && setDragColIdx(idx)}
                         onDragOver={(e) => !isLocked && e.preventDefault()}
@@ -890,9 +954,28 @@ export default function MyTestStudio({
                         onClick={() => {
                           if (!isLocked && paintMode) updateColumn(idx, { color: activeColor });
                         }}
-                        title={isLocked ? "Sheet is Final Locked" : "Drag to reorder column"}
+                        title={
+                          isLocked
+                            ? "Sheet is Final Locked"
+                            : col.locked
+                              ? `${col.name} is Locked`
+                              : "Drag to reorder column"
+                        }
                       >
                         {!isLocked && (
+                          <button
+                            type="button"
+                            className={`anv-mt-th-lock anv-mt-no-print ${col.locked ? "locked" : ""}`}
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              toggleColumnLock(idx);
+                            }}
+                            title={col.locked ? "Unlock Subject" : "Lock Subject (blank → AB)"}
+                          >
+                            {col.locked ? <Lock size={11} /> : <Unlock size={11} />}
+                          </button>
+                        )}
+                        {!isLocked && !col.locked && (
                           <button
                             type="button"
                             className="anv-mt-th-del anv-mt-no-print"
@@ -909,7 +992,7 @@ export default function MyTestStudio({
                           className="anv-mt-th-name"
                           size={Math.max(4, String(col.name || "").length)}
                           value={col.name}
-                          disabled={isLocked}
+                          disabled={isLocked || col.locked}
                           onChange={(e) => updateColumn(idx, { name: e.target.value.toUpperCase() })}
                           style={colColor?.text ? { color: colColor.text } : undefined}
                         />
@@ -919,7 +1002,7 @@ export default function MyTestStudio({
                             type="text"
                             inputMode="numeric"
                             value={col.max === 0 ? "" : col.max}
-                            disabled={isLocked}
+                            disabled={isLocked || col.locked}
                             onChange={(e) => {
                               const raw = e.target.value.replace(/[^0-9]/g, "");
                               updateColumn(idx, { max: raw === "" ? 0 : Math.min(500, Number(raw)) });
@@ -1009,7 +1092,7 @@ export default function MyTestStudio({
                               className="anv-mt-cell-num"
                               size={4}
                               value={row.marks?.[col.id] ?? ""}
-                              disabled={isLocked}
+                              disabled={isLocked || col.locked}
                               onChange={(e) => updateCellMark(rIdx, col.id, e.target.value, col.max)}
                               placeholder="—"
                               style={cc?.text ? { color: cc.text } : undefined}

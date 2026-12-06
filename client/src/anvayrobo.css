@@ -5119,6 +5119,36 @@ html.dark-theme .anv-cbse-final-btn.locked {
   opacity: 1;
 }
 
+.anv-mt-th-lock {
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  border: 0;
+  background: transparent;
+  color: #94a3b8;
+  cursor: pointer;
+  padding: 2px;
+  border-radius: 4px;
+  opacity: 0.7;
+  transition: opacity 0.15s ease, color 0.15s ease, background 0.15s ease;
+}
+
+.anv-mt-th-lock:hover {
+  opacity: 1;
+  color: #0f172a;
+  background: rgba(15, 23, 42, 0.08);
+}
+
+.anv-mt-th-lock.locked {
+  opacity: 1;
+  color: #dc2626;
+  background: rgba(220, 38, 38, 0.12);
+}
+
+.anv-mt-table th.col-subj.is-col-locked {
+  background: #fef2f2 !important;
+}
+
 .anv-mt-th-del:hover {
   color: #dc2626;
 }
