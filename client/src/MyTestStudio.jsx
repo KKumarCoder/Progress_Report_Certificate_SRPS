@@ -128,6 +128,7 @@ export default function MyTestStudio({
 
   const sheetRef = useRef(null);
   const autoSaveTimer = useRef(null);
+  const colClickRef = useRef({ colId: null, count: 0, timer: null });
   const effectiveExam = examName === "__CUSTOM__" ? (customExam.trim() || "TEST").toUpperCase() : examName;
 
   useEffect(() => {
@@ -394,6 +395,38 @@ export default function MyTestStudio({
       });
       toast(`${col.name} unlocked`);
     }
+  };
+
+  const handleSubjectHeaderClick = (e, idx, col) => {
+    if (isLocked) return;
+    if (paintMode) {
+      updateColumn(idx, { color: activeColor });
+      return;
+    }
+    if (e.target.closest(".anv-mt-th-max") || e.target.closest(".anv-mt-th-del")) return;
+
+    const tracker = colClickRef.current;
+    if (tracker.colId !== col.id) {
+      tracker.colId = col.id;
+      tracker.count = 0;
+    }
+    tracker.count += 1;
+    clearTimeout(tracker.timer);
+
+    if (!col.locked && tracker.count === 2) {
+      tracker.count = 0;
+      toggleColumnLock(idx);
+      return;
+    }
+    if (col.locked && tracker.count >= 3) {
+      tracker.count = 0;
+      toggleColumnLock(idx);
+      return;
+    }
+
+    tracker.timer = setTimeout(() => {
+      tracker.count = 0;
+    }, 550);
   };
 
   const addColumn = () => {
@@ -951,30 +984,15 @@ export default function MyTestStudio({
                           setDragColIdx(null);
                         }}
                         style={colColor?.bg ? { background: colColor.bg, color: colColor.text || "#0f172a" } : undefined}
-                        onClick={() => {
-                          if (!isLocked && paintMode) updateColumn(idx, { color: activeColor });
-                        }}
+                        onClick={(e) => handleSubjectHeaderClick(e, idx, col)}
                         title={
                           isLocked
                             ? "Sheet is Final Locked"
                             : col.locked
-                              ? `${col.name} is Locked`
-                              : "Drag to reorder column"
+                              ? `${col.name} Locked · Triple-click to Unlock`
+                              : "Double-click subject to Lock (blank → AB)"
                         }
                       >
-                        {!isLocked && (
-                          <button
-                            type="button"
-                            className={`anv-mt-th-lock anv-mt-no-print ${col.locked ? "locked" : ""}`}
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              toggleColumnLock(idx);
-                            }}
-                            title={col.locked ? "Unlock Subject" : "Lock Subject (blank → AB)"}
-                          >
-                            {col.locked ? <Lock size={11} /> : <Unlock size={11} />}
-                          </button>
-                        )}
                         {!isLocked && !col.locked && (
                           <button
                             type="button"
@@ -992,7 +1010,7 @@ export default function MyTestStudio({
                           className="anv-mt-th-name"
                           size={Math.max(4, String(col.name || "").length)}
                           value={col.name}
-                          disabled={isLocked || col.locked}
+                          readOnly={isLocked || col.locked}
                           onChange={(e) => updateColumn(idx, { name: e.target.value.toUpperCase() })}
                           style={colColor?.text ? { color: colColor.text } : undefined}
                         />

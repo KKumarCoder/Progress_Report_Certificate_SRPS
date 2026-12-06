@@ -5147,6 +5147,14 @@ html.dark-theme .anv-cbse-final-btn.locked {
 
 .anv-mt-table th.col-subj.is-col-locked {
   background: #fef2f2 !important;
+  box-shadow: inset 0 3px 0 #dc2626;
+  cursor: pointer;
+}
+
+.anv-mt-table th.col-subj.is-col-locked .anv-mt-th-name {
+  color: #b91c1c !important;
+  cursor: pointer;
+  user-select: none;
 }
 
 /* Active Row & Cell Focus Highlight (so teacher always sees exact student row) */
