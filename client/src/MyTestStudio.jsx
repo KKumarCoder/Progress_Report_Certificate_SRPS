@@ -513,8 +513,14 @@ export default function MyTestStudio({
       ws.getCell(1, 1).font = { bold: true, size: 14, color: { argb: "FF000000" } };
       ws.getCell(1, 1).alignment = { horizontal: "center" };
 
+      const todayLabel = new Date().toLocaleDateString("en-IN", {
+        weekday: "long",
+        day: "2-digit",
+        month: "short",
+        year: "numeric",
+      });
       ws.mergeCells(2, 1, 2, totalCols);
-      ws.getCell(2, 1).value = `RESULT SHEET · EXAM: ${effectiveExam} · CLASS: ${className} (${section}) · SESSION: ${session} · CLASS INCHARGE: ${classIncharge || "—"}`;
+      ws.getCell(2, 1).value = `RESULT SHEET · EXAM: ${effectiveExam} · CLASS: ${className} (${section}) · SESSION: ${session} · DATE: ${todayLabel} · CLASS INCHARGE: ${classIncharge || "—"}`;
       ws.getCell(2, 1).font = { bold: true, size: 11, color: { argb: "FF000000" } };
       ws.getCell(2, 1).alignment = { horizontal: "center" };
 
@@ -823,6 +829,15 @@ export default function MyTestStudio({
                 <span><b>RESULT SHEET FOR CLASS:</b> {className}</span>
                 <span><b>SECTION:</b> {section}</span>
                 <span><b>SESSION:</b> {session}</span>
+                <span>
+                  <b>DAY &amp; DATE:</b>{" "}
+                  {new Date().toLocaleDateString("en-IN", {
+                    weekday: "long",
+                    day: "2-digit",
+                    month: "short",
+                    year: "numeric",
+                  })}
+                </span>
                 <span>
                   <b>CLASS INCHARGE:</b>{" "}
                   <input

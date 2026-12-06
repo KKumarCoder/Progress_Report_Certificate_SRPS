@@ -1149,6 +1149,16 @@ function App() {
               <Calendar size={13} />
               <span>Session {config.session}</span>
             </span>
+            <span className="session-chip" title="Current Day & Date">
+              <span>
+                {new Date().toLocaleDateString("en-IN", {
+                  weekday: "short",
+                  day: "2-digit",
+                  month: "short",
+                  year: "numeric",
+                })}
+              </span>
+            </span>
           </div>
           <div className="topbar-right">
             <div className="anv-notif-wrap">
