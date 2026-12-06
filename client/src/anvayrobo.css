@@ -5187,3 +5187,118 @@ html.dark-theme .anv-cbse-final-btn.locked {
     box-shadow: none !important;
   }
 }
+
+/* ==========================================================================
+   Dark Mode Fixes — Printable Sheets & High-Contrast Text
+   ========================================================================== */
+html.dark-theme .anv-mt-sheet,
+.dark-theme .anv-mt-sheet {
+  background: #ffffff !important;
+  color: #0f172a !important;
+  border-color: #334155 !important;
+}
+
+html.dark-theme .anv-mt-header,
+.dark-theme .anv-mt-header {
+  background: #ffffff !important;
+  border-bottom-color: #0f172a !important;
+}
+
+html.dark-theme .anv-mt-school-info h2,
+html.dark-theme .anv-mt-meta-strip,
+html.dark-theme .anv-mt-meta-strip b,
+html.dark-theme .anv-mt-inline-input,
+.dark-theme .anv-mt-school-info h2,
+.dark-theme .anv-mt-meta-strip,
+.dark-theme .anv-mt-meta-strip b,
+.dark-theme .anv-mt-inline-input {
+  color: #0f172a !important;
+  background: transparent !important;
+}
+
+html.dark-theme .anv-mt-table thead th:not([style*="background"]),
+html.dark-theme .anv-mt-table thead th.col-calc,
+.dark-theme .anv-mt-table thead th:not([style*="background"]),
+.dark-theme .anv-mt-table thead th.col-calc {
+  background: #ffffff !important;
+  color: #0f172a !important;
+  border-color: #0f172a !important;
+}
+
+html.dark-theme .anv-mt-th-max,
+.dark-theme .anv-mt-th-max {
+  color: #334155 !important;
+}
+
+html.dark-theme .anv-mt-th-max input,
+.dark-theme .anv-mt-th-max input {
+  background: #f8fafc !important;
+  color: #0f172a !important;
+  border-color: #64748b !important;
+}
+
+html.dark-theme .anv-mt-table tbody td:not([style*="background"]),
+html.dark-theme .anv-mt-table tfoot td,
+.dark-theme .anv-mt-table tbody td:not([style*="background"]),
+.dark-theme .anv-mt-table tfoot td {
+  background: #ffffff !important;
+  color: #0f172a !important;
+  border-color: #0f172a !important;
+}
+
+html.dark-theme .anv-mt-table tbody td[style*="background"],
+html.dark-theme .anv-mt-table thead th[style*="background"],
+.dark-theme .anv-mt-table tbody td[style*="background"],
+.dark-theme .anv-mt-table thead th[style*="background"] {
+  border-color: #0f172a !important;
+}
+
+html.dark-theme .anv-mt-table td.col-calc,
+.dark-theme .anv-mt-table td.col-calc {
+  background: #f1f5f9 !important;
+  color: #0f172a !important;
+}
+
+html.dark-theme .anv-mt-table td.col-calc b,
+.dark-theme .anv-mt-sig-lbl,
+html.dark-theme .anv-mt-cell-text,
+html.dark-theme .anv-mt-cell-num,
+html.dark-theme .anv-mt-th-name,
+.dark-theme .anv-mt-table td.col-calc b,
+.dark-theme .anv-mt-sig-lbl,
+.dark-theme .anv-mt-cell-text,
+.dark-theme .anv-mt-cell-num,
+.dark-theme .anv-mt-th-name {
+  color: #0f172a !important;
+  background: transparent !important;
+}
+
+html.dark-theme .anv-mt-save-badge.saved,
+.dark-theme .anv-mt-save-badge.saved {
+  background: rgba(16, 185, 129, 0.2);
+  color: #6ee7b7;
+}
+
+html.dark-theme .anv-mt-save-badge.saving,
+.dark-theme .anv-mt-save-badge.saving {
+  background: rgba(59, 130, 246, 0.22);
+  color: #93c5fd;
+}
+
+html.dark-theme .anv-mt-save-badge.dirty,
+.dark-theme .anv-mt-save-badge.dirty {
+  background: rgba(245, 158, 11, 0.22);
+  color: #fde68a;
+}
+
+html.dark-theme .anv-cbse-sheet,
+.dark-theme .anv-cbse-sheet {
+  color: #13465f !important;
+}
+
+html.dark-theme .anv-cbse-sheet td,
+html.dark-theme .anv-cbse-sheet .anv-cbse-student-lines,
+.dark-theme .anv-cbse-sheet td,
+.dark-theme .anv-cbse-sheet .anv-cbse-student-lines {
+  color: #0f172a !important;
+}
