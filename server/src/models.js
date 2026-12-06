@@ -152,6 +152,24 @@ const boardMarksheetSchema = new Schema(
 );
 boardMarksheetSchema.index({ student: 1, session: 1 }, { unique: true });
 export const BoardMarksheet = model("BoardMarksheet", boardMarksheetSchema);
+
+const myTestSheetSchema = new Schema(
+  {
+    session: { type: String, required: true },
+    className: { type: String, required: true },
+    section: { type: String, required: true },
+    examName: { type: String, required: true },
+    classIncharge: { type: String, default: "" },
+    columns: { type: Array, default: [] },
+    rows: { type: Array, default: [] },
+    inchargeSignature: { type: String, default: "" },
+    principalSignature: { type: String, default: "" },
+    updatedBy: { type: Schema.Types.ObjectId, ref: "User" },
+  },
+  { timestamps: true, minimize: false },
+);
+myTestSheetSchema.index({ session: 1, className: 1, section: 1, examName: 1 }, { unique: true });
+export const MyTestSheet = model("MyTestSheet", myTestSheetSchema);
 export const Setting = model(
   "Setting",
   new Schema({

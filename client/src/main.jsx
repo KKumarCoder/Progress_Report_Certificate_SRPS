@@ -3,6 +3,7 @@ import CbseReportStudio from "./CbseReportStudio.jsx";
 import CbseReportConfig from "./CbseReportConfig.jsx";
 import BoardMarksheets from "./BoardMarksheets.jsx";
 import PublicMarksheet from "./PublicMarksheet.jsx";
+import MyTestStudio from "./MyTestStudio.jsx";
 import { exportStudentPhotos } from "./photoExport.js";
 import React, { useState, useEffect, useRef } from "react";
 import { createRoot } from "react-dom/client";
@@ -177,13 +178,14 @@ let houses = [...DEFAULT_HOUSES];
 let designations = [...DEFAULT_DESIGNATIONS];
 
 const ROLE_MODULES = {
-  teacher: ["overview", "students", "studio", "cbse_studio", "bulk", "settings"],
+  teacher: ["overview", "students", "studio", "cbse_studio", "my_test", "bulk", "settings"],
   principal: [
     "overview",
     "analytics",
     "students",
     "studio",
     "cbse_studio",
+    "my_test",
     "review",
     "bulk",
     "settings",
@@ -196,6 +198,7 @@ const MODULE_LABELS = [
   ["students", "Students"],
   ["studio", "Report studio"],
   ["cbse_studio", "CBSE Report Studio"],
+  ["my_test", "My_Test"],
   ["review", "Report Review"],
   ["bulk", "Bulk print / export"],
   ["audit", "Activity log"],
@@ -214,6 +217,7 @@ const canOpenPage = (user, id) => {
   if (user.role === "admin") return true;
   if (id === "masters") return false;
   if (id === "dashboard") return hasModule(user, "overview");
+  if (id === "my_test") return hasModule(user, "my_test") || hasModule(user, "cbse_studio") || hasModule(user, "studio");
   return hasModule(user, id);
 };
 const hasStudentAction = (user, id) => user.role === "admin" ||
@@ -437,6 +441,7 @@ const PAGE_TO_PATH = {
   masters: "/academic-masters",
   studio: "/report-studio",
   cbse_studio: "/cbse-report-studio",
+  my_test: "/my-test",
   review: "/report-review",
   bulk: "/bulk-print",
   import: "/excel-import",
@@ -824,6 +829,7 @@ function App() {
     ["students", "Students", Users, "cyan"],
     ["studio", "Report studio", BookOpen, "purple"],
     ["cbse_studio", "CBSE Report Studio", Award, "emerald"],
+    ["my_test", "My_Test", ClipboardCheck, "amber"],
     ...(!isDemo() && (["admin", "principal"].includes(user.role) || hasModule(user, "review"))
       ? [["review", "Report Review", ClipboardCheck, "amber"]]
       : []),
@@ -1317,6 +1323,16 @@ function App() {
             <AcademicMasters
               masters={masters}
               onUpdateMasters={handleUpdateMasters}
+              toast={toast}
+            />
+          )}
+
+          {page === "my_test" && (
+            <MyTestStudio
+              students={students}
+              masters={masters}
+              config={config}
+              user={user}
               toast={toast}
             />
           )}

@@ -31,7 +31,7 @@ import path from "node:path";
 import { Readable } from "node:stream";
 import { pipeline } from "node:stream/promises";
 import { fileURLToPath } from "node:url";
-import { User, Student, Report, CbseReport, BoardMarksheet, Setting, Session, Audit } from "./models.js";
+import { User, Student, Report, CbseReport, BoardMarksheet, MyTestSheet, Setting, Session, Audit } from "./models.js";
 import {
   DEFAULT_CONFIG,
   calculate,
@@ -122,6 +122,7 @@ const MODULES = [
   "students",
   "studio",
   "cbse_studio",
+  "my_test",
   "review",
   "bulk",
   "settings",
@@ -137,13 +138,14 @@ const ACTIONS = [
   "studentEmail",
 ];
 const ROLE_MODULES = {
-  teacher: ["overview", "students", "studio", "cbse_studio", "bulk", "settings"],
+  teacher: ["overview", "students", "studio", "cbse_studio", "my_test", "bulk", "settings"],
   principal: [
     "overview",
     "analytics",
     "students",
     "studio",
     "cbse_studio",
+    "my_test",
     "review",
     "bulk",
     "settings",
@@ -2746,6 +2748,50 @@ app.delete(
     await BoardMarksheet.findOneAndDelete({ student: req.params.studentId, session });
     await audit(req, "delete-board-marksheet", `${req.params.studentId}:${session}`);
     res.json({ ok: true });
+  }),
+);
+const requireMyTestAccess = (req, res, next) =>
+  hasModule(req.user, "my_test") || hasModule(req.user, "cbse_studio") || hasModule(req.user, "studio")
+    ? next()
+    : next(fail(403, "My_Test module is not assigned to your account"));
+
+app.get(
+  "/api/my-test",
+  requireMyTestAccess,
+  wrap(async (req, res) => {
+    const session = validSession(req.query.session || (await config()).session);
+    const className = String(req.query.className || "6").trim();
+    const section = String(req.query.section || "Venus").trim();
+    const examName = String(req.query.examName || "FA-1").trim().toUpperCase();
+    const sheet = await MyTestSheet.findOne({ session, className, section, examName }).lean();
+    res.json({ sheet: sheet || null });
+  }),
+);
+app.put(
+  "/api/my-test",
+  requireMyTestAccess,
+  wrap(async (req, res) => {
+    const body = req.body || {};
+    const session = validSession(body.session || (await config()).session);
+    const className = String(body.className || "").trim();
+    const section = String(body.section || "").trim();
+    const examName = String(body.examName || "FA-1").trim().toUpperCase();
+    if (!className || !section) throw fail(400, "Class and section are required");
+    const saved = await MyTestSheet.findOneAndUpdate(
+      { session, className, section, examName },
+      {
+        $set: {
+          classIncharge: String(body.classIncharge || "").slice(0, 100),
+          columns: Array.isArray(body.columns) ? body.columns.slice(0, 25) : [],
+          rows: Array.isArray(body.rows) ? body.rows.slice(0, 120) : [],
+          inchargeSignature: String(body.inchargeSignature || ""),
+          principalSignature: String(body.principalSignature || ""),
+          updatedBy: req.user._id,
+        },
+      },
+      { upsert: true, new: true, setDefaultsOnInsert: true },
+    ).lean();
+    res.json({ sheet: saved });
   }),
 );
 app.put(
