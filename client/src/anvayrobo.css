@@ -5801,6 +5801,15 @@ html.dark-theme .anv-mt-lock-btn:not(.ready),
   text-align: center;
 }
 
+.anv-mt-subj-pct-row td {
+  background: #f1f5f9 !important;
+  color: #0f172a !important;
+  font-weight: 800;
+  font-size: 11.5px;
+  border-top: 2px solid #0f172a !important;
+  border-bottom: 1.5px solid #0f172a !important;
+}
+
 html.dark-theme .anv-perf-sheet .anv-perf-title,
 html.dark-theme .anv-perf-sheet .anv-perf-meta-box,
 html.dark-theme .anv-perf-sheet .anv-perf-table td,

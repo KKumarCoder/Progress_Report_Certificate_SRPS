@@ -566,6 +566,29 @@ export default function MyTestStudio({
     };
   };
 
+  const calcSubjectPct = (col) => {
+    let obtained = 0;
+    let maxTotal = 0;
+    const maxPer = Number(col.max) || 0;
+    for (const r of rows) {
+      const raw = String(r.marks?.[col.id] ?? "").trim().toUpperCase();
+      if (raw === "") continue;
+      const n = raw === "AB" || raw === "A" ? 0 : Number(raw);
+      if (Number.isFinite(n)) {
+        obtained += n;
+        maxTotal += maxPer;
+      }
+    }
+    if (maxTotal <= 0) return null;
+    return Math.round((obtained / maxTotal) * 1000) / 10;
+  };
+
+  const calcOverallAvgPct = () => {
+    const vals = columns.map(calcSubjectPct).filter((v) => v !== null);
+    if (!vals.length) return "—";
+    return `${Math.round((vals.reduce((a, b) => a + b, 0) / vals.length) * 10) / 10}%`;
+  };
+
   const downloadPdf = async () => {
     if (!sheetRef.current) return;
     setExportBusy(true);
@@ -703,6 +726,27 @@ export default function MyTestStudio({
           cell.border = { top: { style: "thin" }, left: { style: "thin" }, bottom: { style: "thin" }, right: { style: "thin" } };
           if (colIdx > 4 || colIdx <= 2) cell.alignment = { horizontal: "center" };
         });
+      });
+
+      const pctRow = ws.addRow([
+        "",
+        "",
+        "SUBJECT %",
+        "",
+        ...columns.map((c) => {
+          const p = calcSubjectPct(c);
+          return p !== null ? `${p}%` : "—";
+        }),
+        "AVG %",
+        calcOverallAvgPct(),
+        "",
+        "",
+      ]);
+      pctRow.eachCell((cell) => {
+        cell.font = { bold: true };
+        cell.fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FFF1F5F9" } };
+        cell.alignment = { horizontal: "center", vertical: "middle" };
+        cell.border = { top: { style: "medium" }, left: { style: "thin" }, bottom: { style: "medium" }, right: { style: "thin" } };
       });
 
       const sigRow = ws.addRow([
@@ -1173,6 +1217,22 @@ export default function MyTestStudio({
                 })}
               </tbody>
               <tfoot>
+                <tr className="anv-mt-subj-pct-row">
+                  <td colSpan={4} style={{ textAlign: "left", paddingLeft: 10, fontWeight: 800 }}>
+                    SUBJECT RESULT %
+                  </td>
+                  {columns.map((col) => {
+                    const pct = calcSubjectPct(col);
+                    return (
+                      <td key={col.id} style={{ fontWeight: 800 }}>
+                        {pct !== null ? `${pct}%` : "—"}
+                      </td>
+                    );
+                  })}
+                  <td colSpan={4} style={{ fontWeight: 800 }}>
+                    AVG: {calcOverallAvgPct()}
+                  </td>
+                </tr>
                 <tr className="anv-mt-sig-row">
                   <td colSpan={4} style={{ textAlign: "left", paddingLeft: 10, fontWeight: 800 }}>
                     SUBJECT TEACHER SIGN
