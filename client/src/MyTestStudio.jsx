@@ -956,7 +956,7 @@ export default function MyTestStudio({
                           </button>
                         )}
                       </td>
-                      <td>
+                      <td className="col-name">
                         <input
                           className="anv-mt-cell-text"
                           value={row.name}
