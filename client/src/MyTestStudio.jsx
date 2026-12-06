@@ -233,9 +233,18 @@ export default function MyTestStudio({
     scheduleAutoSave({ rows: next });
   };
 
-  const updateCellMark = (rIdx, colId, value) => {
+  const updateCellMark = (rIdx, colId, value, max = 100) => {
+    const clean = value.trim().toUpperCase();
+    if (clean !== "" && clean !== "A" && clean !== "AB") {
+      const n = Number(clean);
+      if (!Number.isFinite(n) || n < 0) return;
+      if (max > 0 && n > max) {
+        toast(`Marks cannot be greater than MM (${max})`, true);
+        return;
+      }
+    }
     const next = rows.map((r, i) =>
-      i === rIdx ? { ...r, marks: { ...(r.marks || {}), [colId]: value.toUpperCase() } } : r,
+      i === rIdx ? { ...r, marks: { ...(r.marks || {}), [colId]: clean } } : r,
     );
     setRows(next);
     scheduleAutoSave({ rows: next });
@@ -722,7 +731,7 @@ export default function MyTestStudio({
                             <input
                               className="anv-mt-cell-num"
                               value={row.marks?.[col.id] ?? ""}
-                              onChange={(e) => updateCellMark(rIdx, col.id, e.target.value)}
+                              onChange={(e) => updateCellMark(rIdx, col.id, e.target.value, col.max)}
                               placeholder="—"
                               style={cc?.text ? { color: cc.text } : undefined}
                             />
