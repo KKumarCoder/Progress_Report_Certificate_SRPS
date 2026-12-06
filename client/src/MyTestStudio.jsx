@@ -3,12 +3,14 @@ import {
   Columns3,
   Download,
   FileSpreadsheet,
+  Lock,
   Palette,
   Printer,
   RefreshCw,
   Rows3,
   Save,
   Trash2,
+  Unlock,
   X,
 } from "lucide-react";
 import { api } from "./api.js";
@@ -42,6 +44,7 @@ export default function MyTestStudio({
   students = [],
   masters,
   config,
+  user,
   toast,
 }) {
   const allClasses = (masters?.classes || [])
@@ -51,8 +54,32 @@ export default function MyTestStudio({
     .filter((s) => s.active !== false)
     .map((s) => String(s.name || s.id));
 
-  const [className, setClassName] = useState(allClasses[0] || "6");
-  const [section, setSection] = useState(allSections[0] || "Venus");
+  const isTeacher = user?.role === "teacher";
+  const teacherAssignments = isTeacher
+    ? (user?.assignments || [])
+        .map((a) => ({
+          className: String(a?.className || "").trim(),
+          section: String(a?.section || "").trim(),
+        }))
+        .filter((a) => a.className && a.section)
+    : [];
+  const availableClasses = isTeacher
+    ? [...new Set(teacherAssignments.map((a) => a.className))]
+    : allClasses;
+
+  const initialClass = availableClasses[0] || allClasses[0] || "6";
+  const initialSections = isTeacher
+    ? [
+        ...new Set(
+          teacherAssignments
+            .filter((a) => a.className.toLowerCase() === initialClass.toLowerCase())
+            .map((a) => a.section),
+        ),
+      ]
+    : allSections;
+
+  const [className, setClassName] = useState(initialClass);
+  const [section, setSection] = useState(initialSections[0] || allSections[0] || "Venus");
   const [examName, setExamName] = useState("FA-1");
   const [customExam, setCustomExam] = useState("");
   const [session, setSession] = useState(config?.session || "2026-27");
@@ -64,11 +91,40 @@ export default function MyTestStudio({
   const [activeColor, setActiveColor] = useState("none");
   const [paintMode, setPaintMode] = useState(false);
   const [saveState, setSaveState] = useState("saved");
+  const [isLocked, setIsLocked] = useState(false);
+  const [lockedByName, setLockedByName] = useState("");
+  const [lockBusy, setLockBusy] = useState(false);
   const [loading, setLoading] = useState(false);
   const [exportBusy, setExportBusy] = useState(false);
   const [cbseSubjectsMap, setCbseSubjectsMap] = useState({});
   const [dragColIdx, setDragColIdx] = useState(null);
   const [dragRowIdx, setDragRowIdx] = useState(null);
+
+  const availableSections = isTeacher
+    ? [
+        ...new Set(
+          teacherAssignments
+            .filter((a) => a.className.toLowerCase() === String(className).toLowerCase())
+            .map((a) => a.section),
+        ),
+      ]
+    : allSections;
+
+  useEffect(() => {
+    if (!isTeacher || !teacherAssignments.length) return;
+    if (!availableClasses.includes(className)) {
+      const nextCls = availableClasses[0];
+      setClassName(nextCls);
+      const nextSecs = teacherAssignments
+        .filter((a) => a.className.toLowerCase() === nextCls.toLowerCase())
+        .map((a) => a.section);
+      if (nextSecs[0]) setSection(nextSecs[0]);
+      return;
+    }
+    if (availableSections.length && !availableSections.includes(section)) {
+      setSection(availableSections[0]);
+    }
+  }, [isTeacher, user?.assignments, className, section]);
 
   const sheetRef = useRef(null);
   const autoSaveTimer = useRef(null);
@@ -123,6 +179,7 @@ export default function MyTestStudio({
   };
 
   const loadSheet = async () => {
+    if (isTeacher && !teacherAssignments.length) return;
     setLoading(true);
     clearTimeout(autoSaveTimer.current);
     try {
@@ -134,10 +191,14 @@ export default function MyTestStudio({
         setClassIncharge(s.classIncharge || "");
         setColumns(Array.isArray(s.columns) && s.columns.length ? s.columns : defaultSubjectsForClass(className));
         setRows(Array.isArray(s.rows) && s.rows.length ? s.rows : buildRowsFromClass(className, section));
+        setIsLocked(Boolean(s.locked));
+        setLockedByName(s.lockedByName || "");
       } else {
         setClassIncharge("");
         setColumns(defaultSubjectsForClass(className));
         setRows(buildRowsFromClass(className, section));
+        setIsLocked(false);
+        setLockedByName("");
       }
       setSaveState("saved");
     } catch (e) {
@@ -152,6 +213,7 @@ export default function MyTestStudio({
   }, [className, section, effectiveExam, session]);
 
   const persistSheet = async (payloadOverride) => {
+    if (isLocked) return;
     setSaveState("saving");
     try {
       await api("/my-test", {
@@ -174,6 +236,7 @@ export default function MyTestStudio({
   };
 
   const scheduleAutoSave = (nextPatch = {}) => {
+    if (isLocked) return;
     setSaveState("dirty");
     clearTimeout(autoSaveTimer.current);
     const payload = {
@@ -191,13 +254,88 @@ export default function MyTestStudio({
     }, 900);
   };
 
+  const totalMarkCells = rows.length * columns.length;
+  const filledMarkCells = rows.reduce(
+    (acc, r) =>
+      acc +
+      columns.filter((c) => String(r.marks?.[c.id] ?? "").trim() !== "").length,
+    0,
+  );
+  const allMarksFilled = totalMarkCells > 0 && filledMarkCells === totalMarkCells;
+
+  const handleFinalLock = async () => {
+    if (isLocked || lockBusy) return;
+    if (!allMarksFilled) {
+      toast(`Please fill all marks first (${filledMarkCells}/${totalMarkCells})`, true);
+      return;
+    }
+    if (
+      !window.confirm(
+        `Final Lock ${effectiveExam} result sheet for Class ${className} (${section})? Once locked, marks cannot be edited.`,
+      )
+    ) {
+      return;
+    }
+    setLockBusy(true);
+    clearTimeout(autoSaveTimer.current);
+    try {
+      const res = await api("/my-test/lock", {
+        method: "POST",
+        body: {
+          session,
+          className,
+          section,
+          examName: effectiveExam,
+          classIncharge,
+          columns,
+          rows,
+        },
+      });
+      setIsLocked(true);
+      setLockedByName(res?.sheet?.lockedByName || user?.name || "");
+      setPaintMode(false);
+      setSaveState("saved");
+      toast("Result sheet final-locked");
+    } catch (e) {
+      toast(e.message || "Failed to final-lock sheet", true);
+    } finally {
+      setLockBusy(false);
+    }
+  };
+
+  const handleUnlock = async () => {
+    if (!isLocked || lockBusy) return;
+    if (!window.confirm("Unlock this result sheet for editing?")) return;
+    setLockBusy(true);
+    try {
+      await api("/my-test/unlock", {
+        method: "POST",
+        body: {
+          session,
+          className,
+          section,
+          examName: effectiveExam,
+        },
+      });
+      setIsLocked(false);
+      setLockedByName("");
+      toast("Result sheet unlocked");
+    } catch (e) {
+      toast(e.message || "Failed to unlock sheet", true);
+    } finally {
+      setLockBusy(false);
+    }
+  };
+
   const updateColumn = (idx, patch) => {
+    if (isLocked) return;
     const next = columns.map((c, i) => (i === idx ? { ...c, ...patch } : c));
     setColumns(next);
     scheduleAutoSave({ columns: next });
   };
 
   const addColumn = () => {
+    if (isLocked) return;
     const next = [
       ...columns,
       {
@@ -212,6 +350,7 @@ export default function MyTestStudio({
   };
 
   const removeColumn = (idx) => {
+    if (isLocked) return;
     if (columns.length <= 1) return toast("At least 1 subject column is required", true);
     const next = columns.filter((_, i) => i !== idx);
     setColumns(next);
@@ -219,6 +358,7 @@ export default function MyTestStudio({
   };
 
   const reorderColumn = (fromIdx, toIdx) => {
+    if (isLocked) return;
     if (fromIdx === null || fromIdx === toIdx || toIdx < 0 || toIdx >= columns.length) return;
     const next = [...columns];
     const [moved] = next.splice(fromIdx, 1);
@@ -228,12 +368,14 @@ export default function MyTestStudio({
   };
 
   const updateRow = (rIdx, patch) => {
+    if (isLocked) return;
     const next = rows.map((r, i) => (i === rIdx ? { ...r, ...patch } : r));
     setRows(next);
     scheduleAutoSave({ rows: next });
   };
 
   const updateCellMark = (rIdx, colId, value, max = 100) => {
+    if (isLocked) return;
     const clean = value.trim().toUpperCase();
     if (clean !== "" && clean !== "A" && clean !== "AB") {
       const n = Number(clean);
@@ -251,7 +393,7 @@ export default function MyTestStudio({
   };
 
   const toggleCellColor = (rIdx, colId) => {
-    if (!paintMode) return;
+    if (isLocked || !paintMode) return;
     const next = rows.map((r, i) =>
       i === rIdx ? { ...r, colors: { ...(r.colors || {}), [colId]: activeColor } } : r,
     );
@@ -260,6 +402,7 @@ export default function MyTestStudio({
   };
 
   const addRow = () => {
+    if (isLocked) return;
     const next = [
       ...rows,
       {
@@ -277,12 +420,14 @@ export default function MyTestStudio({
   };
 
   const removeRow = (rIdx) => {
+    if (isLocked) return;
     const next = rows.filter((_, i) => i !== rIdx);
     setRows(next);
     scheduleAutoSave({ rows: next });
   };
 
   const reorderRow = (fromIdx, toIdx) => {
+    if (isLocked) return;
     if (fromIdx === null || fromIdx === toIdx || toIdx < 0 || toIdx >= rows.length) return;
     const next = [...rows];
     const [moved] = next.splice(fromIdx, 1);
@@ -292,6 +437,7 @@ export default function MyTestStudio({
   };
 
   const syncClassStudents = () => {
+    if (isLocked) return;
     const nextRows = buildRowsFromClass(className, section, rows);
     const nextCols = defaultSubjectsForClass(className);
     setRows(nextRows);
@@ -443,18 +589,52 @@ export default function MyTestStudio({
     }
   };
 
+  if (isTeacher && !teacherAssignments.length) {
+    return (
+      <div className="anv-mt-root">
+        <div className="card" style={{ padding: 32, textAlign: "center" }}>
+          <h3 style={{ margin: "0 0 8px" }}>No Class / Section Assigned</h3>
+          <p style={{ margin: 0, opacity: 0.75 }}>
+            Your teacher account does not have an assigned class &amp; section yet. Please contact Admin.
+          </p>
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div className="anv-mt-root">
       {/* Control Toolbar with Colorful Icon Buttons */}
       <div className="card anv-mt-toolbar-card">
         <div className="anv-mt-controls-row">
-          <select value={className} onChange={(e) => setClassName(e.target.value)} aria-label="Class">
-            {allClasses.map((c) => (
+          <select
+            value={className}
+            onChange={(e) => {
+              const nextCls = e.target.value;
+              setClassName(nextCls);
+              if (isTeacher) {
+                const nextSecs = teacherAssignments
+                  .filter((a) => a.className.toLowerCase() === nextCls.toLowerCase())
+                  .map((a) => a.section);
+                if (nextSecs.length && !nextSecs.includes(section)) {
+                  setSection(nextSecs[0]);
+                }
+              }
+            }}
+            disabled={isTeacher && availableClasses.length <= 1}
+            aria-label="Class"
+          >
+            {availableClasses.map((c) => (
               <option key={c} value={c}>Class {c}</option>
             ))}
           </select>
-          <select value={section} onChange={(e) => setSection(e.target.value)} aria-label="Section">
-            {allSections.map((s) => (
+          <select
+            value={section}
+            onChange={(e) => setSection(e.target.value)}
+            disabled={isTeacher && availableSections.length <= 1}
+            aria-label="Section"
+          >
+            {availableSections.map((s) => (
               <option key={s} value={s}>{s}</option>
             ))}
           </select>
@@ -483,7 +663,8 @@ export default function MyTestStudio({
               type="button"
               className="anv-mt-icon-btn tone-blue"
               onClick={syncClassStudents}
-              title="Sync Class Students & Subjects"
+              disabled={isLocked}
+              title={isLocked ? "Sheet is Final Locked" : "Sync Class Students & Subjects"}
               aria-label="Sync Class Students"
             >
               <RefreshCw size={17} />
@@ -492,7 +673,8 @@ export default function MyTestStudio({
               type="button"
               className="anv-mt-icon-btn tone-emerald"
               onClick={addColumn}
-              title="Add Subject Column"
+              disabled={isLocked}
+              title={isLocked ? "Sheet is Final Locked" : "Add Subject Column"}
               aria-label="Add Subject Column"
             >
               <Columns3 size={17} />
@@ -501,7 +683,8 @@ export default function MyTestStudio({
               type="button"
               className="anv-mt-icon-btn tone-amber"
               onClick={addRow}
-              title="Add Student Row"
+              disabled={isLocked}
+              title={isLocked ? "Sheet is Final Locked" : "Add Student Row"}
               aria-label="Add Student Row"
             >
               <Rows3 size={17} />
@@ -509,13 +692,14 @@ export default function MyTestStudio({
             <button
               type="button"
               className={`anv-mt-icon-btn tone-purple ${paintMode ? "active" : ""}`}
-              onClick={() => setPaintMode((p) => !p)}
-              title={paintMode ? "Color Mode ON (click cells/headers to highlight)" : "Enable Color Highlight Mode"}
+              onClick={() => !isLocked && setPaintMode((p) => !p)}
+              disabled={isLocked}
+              title={isLocked ? "Sheet is Final Locked" : paintMode ? "Color Mode ON (click cells/headers to highlight)" : "Enable Color Highlight Mode"}
               aria-label="Toggle Color Mode"
             >
               <Palette size={17} />
             </button>
-            {paintMode && (
+            {paintMode && !isLocked && (
               <div className="anv-mt-palette">
                 {COLOR_PALETTE.map((c) => (
                   <button
@@ -533,17 +717,62 @@ export default function MyTestStudio({
         </div>
 
         <div className="anv-mt-actions-row">
-          <span className={`anv-mt-save-badge ${saveState}`}>
-            {saveState === "saving" ? "Saving…" : saveState === "dirty" ? "Pending…" : "Auto-saved ✓"}
-          </span>
+          <div className="anv-mt-status-group">
+            {isLocked ? (
+              <span
+                className="anv-mt-lock-badge locked"
+                title={lockedByName ? `Locked by ${lockedByName}` : "Final Locked"}
+              >
+                <Lock size={13} /> Final Locked{lockedByName ? ` · ${lockedByName}` : ""}
+              </span>
+            ) : (
+              <>
+                <span className={`anv-mt-save-badge ${saveState}`}>
+                  {saveState === "saving" ? "Saving…" : saveState === "dirty" ? "Pending…" : "Auto-saved ✓"}
+                </span>
+                <span className={`anv-mt-progress-badge ${allMarksFilled ? "ready" : ""}`}>
+                  {filledMarkCells}/{totalMarkCells} Marks
+                </span>
+              </>
+            )}
+          </div>
 
           <div className="anv-mt-export-group">
+            {!isLocked ? (
+              <button
+                type="button"
+                className={`anv-mt-lock-btn ${allMarksFilled ? "ready" : ""}`}
+                onClick={handleFinalLock}
+                disabled={!allMarksFilled || lockBusy}
+                title={
+                  allMarksFilled
+                    ? "All marks filled — Click to Final Lock this sheet"
+                    : `Fill all marks (${filledMarkCells}/${totalMarkCells}) to enable Final Lock`
+                }
+              >
+                <Lock size={15} />
+                <span>{lockBusy ? "Locking…" : "Final Lock"}</span>
+              </button>
+            ) : (
+              ["admin", "principal"].includes(user?.role) && (
+                <button
+                  type="button"
+                  className="anv-mt-unlock-btn"
+                  onClick={handleUnlock}
+                  disabled={lockBusy}
+                  title="Unlock sheet for editing (Admin/Principal)"
+                >
+                  <Unlock size={15} />
+                  <span>{lockBusy ? "Unlocking…" : "Unlock"}</span>
+                </button>
+              )
+            )}
             <button
               type="button"
               className="anv-mt-icon-btn tone-teal"
               onClick={() => persistSheet()}
-              disabled={saveState === "saving"}
-              title="Save Sheet"
+              disabled={isLocked || saveState === "saving"}
+              title={isLocked ? "Sheet is Final Locked" : "Save Sheet"}
               aria-label="Save Sheet"
             >
               <Save size={17} />
@@ -599,6 +828,7 @@ export default function MyTestStudio({
                   <input
                     className="anv-mt-inline-input"
                     value={classIncharge}
+                    disabled={isLocked}
                     onChange={(e) => {
                       setClassIncharge(e.target.value);
                       scheduleAutoSave({ classIncharge: e.target.value });
@@ -627,33 +857,36 @@ export default function MyTestStudio({
                       <th
                         key={col.id}
                         className="col-subj"
-                        draggable
-                        onDragStart={() => setDragColIdx(idx)}
-                        onDragOver={(e) => e.preventDefault()}
+                        draggable={!isLocked}
+                        onDragStart={() => !isLocked && setDragColIdx(idx)}
+                        onDragOver={(e) => !isLocked && e.preventDefault()}
                         onDrop={() => {
-                          reorderColumn(dragColIdx, idx);
+                          if (!isLocked) reorderColumn(dragColIdx, idx);
                           setDragColIdx(null);
                         }}
                         style={colColor?.bg ? { background: colColor.bg, color: colColor.text || "#0f172a" } : undefined}
                         onClick={() => {
-                          if (paintMode) updateColumn(idx, { color: activeColor });
+                          if (!isLocked && paintMode) updateColumn(idx, { color: activeColor });
                         }}
-                        title="Drag to reorder column"
+                        title={isLocked ? "Sheet is Final Locked" : "Drag to reorder column"}
                       >
-                        <button
-                          type="button"
-                          className="anv-mt-th-del anv-mt-no-print"
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            removeColumn(idx);
-                          }}
-                          title="Remove Subject"
-                        >
-                          <X size={11} />
-                        </button>
+                        {!isLocked && (
+                          <button
+                            type="button"
+                            className="anv-mt-th-del anv-mt-no-print"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              removeColumn(idx);
+                            }}
+                            title="Remove Subject"
+                          >
+                            <X size={11} />
+                          </button>
+                        )}
                         <input
                           className="anv-mt-th-name"
                           value={col.name}
+                          disabled={isLocked}
                           onChange={(e) => updateColumn(idx, { name: e.target.value.toUpperCase() })}
                           style={colColor?.text ? { color: colColor.text } : undefined}
                         />
@@ -663,6 +896,7 @@ export default function MyTestStudio({
                             type="text"
                             inputMode="numeric"
                             value={col.max === 0 ? "" : col.max}
+                            disabled={isLocked}
                             onChange={(e) => {
                               const raw = e.target.value.replace(/[^0-9]/g, "");
                               updateColumn(idx, { max: raw === "" ? 0 : Math.min(500, Number(raw)) });
@@ -684,29 +918,32 @@ export default function MyTestStudio({
                   return (
                     <tr
                       key={row.id || rIdx}
-                      draggable
-                      onDragStart={() => setDragRowIdx(rIdx)}
-                      onDragOver={(e) => e.preventDefault()}
+                      draggable={!isLocked}
+                      onDragStart={() => !isLocked && setDragRowIdx(rIdx)}
+                      onDragOver={(e) => !isLocked && e.preventDefault()}
                       onDrop={() => {
-                        reorderRow(dragRowIdx, rIdx);
+                        if (!isLocked) reorderRow(dragRowIdx, rIdx);
                         setDragRowIdx(null);
                       }}
                     >
-                      <td className="col-sr" title="Drag row to reorder">
+                      <td className="col-sr" title={isLocked ? "Sheet is Final Locked" : "Drag row to reorder"}>
                         <span>{rIdx + 1}</span>
-                        <button
-                          type="button"
-                          className="anv-mt-row-del anv-mt-no-print"
-                          onClick={() => removeRow(rIdx)}
-                          title="Remove Row"
-                        >
-                          <Trash2 size={10} />
-                        </button>
+                        {!isLocked && (
+                          <button
+                            type="button"
+                            className="anv-mt-row-del anv-mt-no-print"
+                            onClick={() => removeRow(rIdx)}
+                            title="Remove Row"
+                          >
+                            <Trash2 size={10} />
+                          </button>
+                        )}
                       </td>
                       <td>
                         <input
                           className="anv-mt-cell-text"
                           value={row.name}
+                          disabled={isLocked}
                           onChange={(e) => updateRow(rIdx, { name: e.target.value })}
                           placeholder="Student Name"
                         />
@@ -715,6 +952,7 @@ export default function MyTestStudio({
                         <input
                           className="anv-mt-cell-text"
                           value={row.fatherName}
+                          disabled={isLocked}
                           onChange={(e) => updateRow(rIdx, { fatherName: e.target.value })}
                           placeholder="Father's Name"
                         />
@@ -731,6 +969,7 @@ export default function MyTestStudio({
                             <input
                               className="anv-mt-cell-num"
                               value={row.marks?.[col.id] ?? ""}
+                              disabled={isLocked}
                               onChange={(e) => updateCellMark(rIdx, col.id, e.target.value, col.max)}
                               placeholder="—"
                               style={cc?.text ? { color: cc.text } : undefined}

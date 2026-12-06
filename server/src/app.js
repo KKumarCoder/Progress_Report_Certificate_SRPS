@@ -2763,6 +2763,9 @@ app.get(
     const className = String(req.query.className || "6").trim();
     const section = String(req.query.section || "Venus").trim();
     const examName = String(req.query.examName || "FA-1").trim().toUpperCase();
+    if (!canAccess(req.user, { className, section })) {
+      throw fail(403, "This class/section is not assigned to you");
+    }
     const sheet = await MyTestSheet.findOne({ session, className, section, examName }).lean();
     res.json({ sheet: sheet || null });
   }),
@@ -2777,6 +2780,13 @@ app.put(
     const section = String(body.section || "").trim();
     const examName = String(body.examName || "FA-1").trim().toUpperCase();
     if (!className || !section) throw fail(400, "Class and section are required");
+    if (!canAccess(req.user, { className, section })) {
+      throw fail(403, "This class/section is not assigned to you");
+    }
+    const existing = await MyTestSheet.findOne({ session, className, section, examName }).lean();
+    if (existing?.locked) {
+      throw fail(403, "This result sheet is final-locked and cannot be edited");
+    }
     const saved = await MyTestSheet.findOneAndUpdate(
       { session, className, section, examName },
       {
@@ -2792,6 +2802,82 @@ app.put(
       { upsert: true, new: true, setDefaultsOnInsert: true },
     ).lean();
     res.json({ sheet: saved });
+  }),
+);
+app.post(
+  "/api/my-test/lock",
+  requireMyTestAccess,
+  wrap(async (req, res) => {
+    const body = req.body || {};
+    const session = validSession(body.session || (await config()).session);
+    const className = String(body.className || "").trim();
+    const section = String(body.section || "").trim();
+    const examName = String(body.examName || "FA-1").trim().toUpperCase();
+    if (!className || !section) throw fail(400, "Class and section are required");
+    if (!canAccess(req.user, { className, section })) {
+      throw fail(403, "This class/section is not assigned to you");
+    }
+    const cols = Array.isArray(body.columns) ? body.columns.slice(0, 25) : [];
+    const rows = Array.isArray(body.rows) ? body.rows.slice(0, 120) : [];
+    if (!cols.length || !rows.length) {
+      throw fail(400, "Sheet must have at least 1 student and 1 subject before Final Lock");
+    }
+    let blankCount = 0;
+    for (const r of rows) {
+      for (const c of cols) {
+        const val = String(r?.marks?.[c.id] ?? "").trim();
+        if (val === "") blankCount += 1;
+      }
+    }
+    if (blankCount > 0) {
+      throw fail(400, `Fill all marks before Final Lock (${blankCount} blank cell${blankCount === 1 ? "" : "s"} remaining)`);
+    }
+    const saved = await MyTestSheet.findOneAndUpdate(
+      { session, className, section, examName },
+      {
+        $set: {
+          classIncharge: String(body.classIncharge || "").slice(0, 100),
+          columns: cols,
+          rows,
+          locked: true,
+          lockedAt: new Date(),
+          lockedBy: req.user._id,
+          lockedByName: String(req.user.name || ""),
+          updatedBy: req.user._id,
+        },
+      },
+      { upsert: true, new: true, setDefaultsOnInsert: true },
+    ).lean();
+    res.json({ sheet: saved });
+  }),
+);
+app.post(
+  "/api/my-test/unlock",
+  requireMyTestAccess,
+  wrap(async (req, res) => {
+    if (!["admin", "principal"].includes(req.user.role)) {
+      throw fail(403, "Only Admin or Principal can unlock a final-locked sheet");
+    }
+    const body = req.body || {};
+    const session = validSession(body.session || (await config()).session);
+    const className = String(body.className || "").trim();
+    const section = String(body.section || "").trim();
+    const examName = String(body.examName || "FA-1").trim().toUpperCase();
+    if (!className || !section) throw fail(400, "Class and section are required");
+    const saved = await MyTestSheet.findOneAndUpdate(
+      { session, className, section, examName },
+      {
+        $set: {
+          locked: false,
+          lockedAt: null,
+          lockedBy: null,
+          lockedByName: "",
+          updatedBy: req.user._id,
+        },
+      },
+      { new: true },
+    ).lean();
+    res.json({ sheet: saved || null });
   }),
 );
 app.put(
