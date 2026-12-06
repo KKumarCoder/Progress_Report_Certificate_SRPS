@@ -975,8 +975,15 @@ export default function MyTestStudio({
                         />
                       </td>
                       {columns.map((col) => {
-                        const cellColorId = row.colors?.[col.id] || col.color || "none";
-                        const cc = COLOR_MAP[cellColorId];
+                        const rawVal = String(row.marks?.[col.id] ?? "").trim().toUpperCase();
+                        const manualColorId = row.colors?.[col.id] || col.color || "none";
+                        const autoColor =
+                          rawVal === ""
+                            ? { bg: "#fef9c3", text: "#854d0e" }
+                            : rawVal === "AB" || rawVal === "A"
+                              ? { bg: "#fee2e2", text: "#991b1b" }
+                              : { bg: "#dcfce7", text: "#166534" };
+                        const cc = manualColorId !== "none" ? COLOR_MAP[manualColorId] : autoColor;
                         return (
                           <td
                             key={col.id}

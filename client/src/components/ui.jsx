@@ -1,11 +1,13 @@
 import React from "react";
 import {
+  Award,
   Sun,
   Moon,
   Monitor,
   Home,
   Users,
   BookOpen,
+  ClipboardList,
   FileText,
   MoreHorizontal,
   X,
@@ -150,16 +152,18 @@ export function MobileBottomNav({
     { id: "students", label: "Students", Icon: Users, show: canOpenPage(user, "students") },
     {
       id: canOpenPage(user, "cbse_studio") ? "cbse_studio" : "studio",
-      label: "Marks",
-      Icon: BookOpen,
+      label: canOpenPage(user, "cbse_studio") ? "CBSE" : "Marks",
+      Icon: canOpenPage(user, "cbse_studio") ? Award : BookOpen,
       show: canOpenPage(user, "cbse_studio") || canOpenPage(user, "studio"),
     },
-    {
-      id: canOpenPage(user, "review") ? "review" : "bulk",
-      label: "Reports",
-      Icon: FileText,
-      show: canOpenPage(user, "review") || canOpenPage(user, "bulk"),
-    },
+    canOpenPage(user, "my_test")
+      ? { id: "my_test", label: "My_Test", Icon: ClipboardList, show: true }
+      : {
+          id: canOpenPage(user, "review") ? "review" : "bulk",
+          label: "Reports",
+          Icon: FileText,
+          show: canOpenPage(user, "review") || canOpenPage(user, "bulk"),
+        },
   ].filter((item) => item.show);
 
   return (
