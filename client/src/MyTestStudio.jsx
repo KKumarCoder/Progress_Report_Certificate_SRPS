@@ -572,8 +572,8 @@ export default function MyTestStudio({
     const maxPer = Number(col.max) || 0;
     for (const r of rows) {
       const raw = String(r.marks?.[col.id] ?? "").trim().toUpperCase();
-      if (raw === "") continue;
-      const n = raw === "AB" || raw === "A" ? 0 : Number(raw);
+      if (raw === "" || raw === "AB" || raw === "A") continue;
+      const n = Number(raw);
       if (Number.isFinite(n)) {
         obtained += n;
         maxTotal += maxPer;
