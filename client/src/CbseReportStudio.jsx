@@ -294,7 +294,7 @@ export default function CbseReportStudio({
 
   const setMark = (subject, compId, max, value) => {
     const clean = value.trim().toUpperCase();
-    if (clean !== "" && clean !== "AB") {
+    if (clean !== "" && clean !== "A" && clean !== "AB") {
       const num = Number(clean);
       if (!Number.isFinite(num) || num < 0 || num > max) return;
     }
@@ -631,10 +631,20 @@ export default function CbseReportStudio({
                             <td key={c.id}>
                               <input
                                 type="text"
-                                inputMode="decimal"
+                                inputMode="text"
                                 placeholder="—"
                                 value={sm[c.id] ?? ""}
+                                title="Enter marks or AB (double-click to toggle AB)"
                                 onChange={(e) => setMark(subj, c.id, c.max, e.target.value)}
+                                onBlur={(e) => {
+                                  if (e.target.value.trim().toUpperCase() === "A") {
+                                    setMark(subj, c.id, c.max, "AB");
+                                  }
+                                }}
+                                onDoubleClick={() => {
+                                  const cur = String(sm[c.id] ?? "").trim().toUpperCase();
+                                  setMark(subj, c.id, c.max, cur === "AB" ? "" : "AB");
+                                }}
                               />
                             </td>
                           ))}
