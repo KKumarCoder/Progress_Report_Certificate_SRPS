@@ -18,6 +18,7 @@ import {
   ZoomOut,
 } from "lucide-react";
 import { api } from "./api.js";
+import SmartRemarks from "./SmartRemarks.jsx";
 import { getNextClass } from "../../shared/report-template.js";
 
 const CBSE_COMPONENTS = [
@@ -740,6 +741,16 @@ export default function CbseReportStudio({
                   onChange={(e) => updateReport({ ...report, remarks: e.target.value })}
                 />
               </label>
+              <SmartRemarks
+                report={report}
+                config={{
+                  ...(config || {}),
+                  subjects: cbseSubjects.map((name) => ({ name })),
+                  components: term1Comps,
+                }}
+                student={student}
+                onSelectRemark={(text) => updateReport({ ...report, remarks: text })}
+              />
               <label className="field">
                 <span>Promoted To (Auto: {getNextClass(student.className)})</span>
                 <input
