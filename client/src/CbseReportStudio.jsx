@@ -293,6 +293,21 @@ export default function CbseReportStudio({
   const term2Comps = resolveComps("term2");
   const activeComps = term === "term1" ? term1Comps : term2Comps;
 
+  const resolveCompsForSubject = (tk, subj) => {
+    const base = resolveComps(tk);
+    if (
+      String(student.className || "").trim() === "9" &&
+      String(subj || "").trim().toUpperCase() === "COMPUTER"
+    ) {
+      return base.map((c) => {
+        if (c.id === "pt") return { ...c, max: 40 };
+        if (c.id === "exam") return { ...c, max: 50 };
+        return c;
+      });
+    }
+    return base;
+  };
+
   const updateReport = (next) => {
     setReport(next);
     setDirty(true);
@@ -621,7 +636,8 @@ export default function CbseReportStudio({
                   <tbody>
                     {subjects.map((subj) => {
                       const sm = report.marks?.[term]?.[subj] || {};
-                      const calc = calcTermSubject(sm, activeComps);
+                      const rowComps = resolveCompsForSubject(term, subj);
+                      const calc = calcTermSubject(sm, rowComps);
                       const effectiveScale = zoom !== null ? zoom / 100 : previewScale;
   const displayZoomPct = Math.round(effectiveScale * 100);
   const stepZoom = (delta) => {
@@ -633,14 +649,14 @@ export default function CbseReportStudio({
   return (
                         <tr key={subj}>
                           <td>{subj}</td>
-                          {activeComps.map((c) => (
+                          {rowComps.map((c) => (
                             <td key={c.id}>
                               <input
                                 type="text"
                                 inputMode="text"
                                 placeholder="—"
                                 value={sm[c.id] ?? ""}
-                                title="Enter marks or AB (double-click to toggle AB)"
+                                title={`Max ${c.max} · Enter marks or AB (double-click to toggle AB)`}
                                 onChange={(e) => setMark(subj, c.id, c.max, e.target.value)}
                                 onBlur={(e) => {
                                   if (e.target.value.trim().toUpperCase() === "A") {

@@ -2521,6 +2521,15 @@ function cbseLimitsForStudent(cbseCfg, student, termKey) {
   return limits;
 }
 
+function cbseLimitsForSubject(baseLimits, student, subj) {
+  const cls = String(student?.className || "").trim();
+  const sub = String(subj || "").trim().toUpperCase();
+  if (cls === "9" && sub === "COMPUTER") {
+    return { ...baseLimits, pt: 40, exam: 50 };
+  }
+  return baseLimits;
+}
+
 app.get(
   "/api/cbse-config",
   requireModule("cbse_studio"),
@@ -2614,7 +2623,8 @@ app.put(
       if (typeof termMarks !== "object" || Array.isArray(termMarks)) throw fail(400, "Invalid CBSE marks");
       for (const [subj, comps] of Object.entries(termMarks)) {
         if (!comps || typeof comps !== "object") continue;
-        for (const [comp, max] of Object.entries(limits)) {
+        const subjLimits = cbseLimitsForSubject(limits, student, subj);
+        for (const [comp, max] of Object.entries(subjLimits)) {
           const raw = comps[comp];
           if (raw === undefined || raw === null || String(raw).trim() === "") continue;
           const up = String(raw).trim().toUpperCase();
