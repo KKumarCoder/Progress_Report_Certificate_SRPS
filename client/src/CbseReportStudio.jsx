@@ -289,6 +289,7 @@ export default function CbseReportStudio({
       return c;
     });
   };
+  const isClass11 = String(student?.className || "").trim() === "11";
   const term1Comps = resolveComps("term1");
   const term2Comps = resolveComps("term2");
   const activeComps = term === "term1" ? term1Comps : term2Comps;
@@ -626,7 +627,7 @@ export default function CbseReportStudio({
                       {activeComps.map((c) => (
                         <th key={c.id} title={c.full}>
                           {c.label}
-                          <small>MM-{String(c.max).padStart(2, "0")}</small>
+                          {!isClass11 && <small>MM-{String(c.max).padStart(2, "0")}</small>}
                         </th>
                       ))}
                       <th>TOT</th>
@@ -649,27 +650,30 @@ export default function CbseReportStudio({
   return (
                         <tr key={subj}>
                           <td>{subj}</td>
-                          {rowComps.map((c) => (
-                            <td key={c.id}>
-                              <input
-                                type="text"
-                                inputMode="text"
-                                placeholder="—"
-                                value={sm[c.id] ?? ""}
-                                title={`Max ${c.max} · Enter marks or AB (double-click to toggle AB)`}
-                                onChange={(e) => setMark(subj, c.id, c.max, e.target.value)}
-                                onBlur={(e) => {
-                                  if (e.target.value.trim().toUpperCase() === "A") {
-                                    setMark(subj, c.id, c.max, "AB");
-                                  }
-                                }}
-                                onDoubleClick={() => {
-                                  const cur = String(sm[c.id] ?? "").trim().toUpperCase();
-                                  setMark(subj, c.id, c.max, cur === "AB" ? "" : "AB");
-                                }}
-                              />
-                            </td>
-                          ))}
+                          {rowComps.map((c) => {
+                            const inputMax = isClass11 ? 100 : c.max;
+                            return (
+                              <td key={c.id}>
+                                <input
+                                  type="text"
+                                  inputMode="text"
+                                  placeholder="—"
+                                  value={sm[c.id] ?? ""}
+                                  title={`Max ${inputMax} · Enter marks or AB (double-click to toggle AB)`}
+                                  onChange={(e) => setMark(subj, c.id, inputMax, e.target.value)}
+                                  onBlur={(e) => {
+                                    if (e.target.value.trim().toUpperCase() === "A") {
+                                      setMark(subj, c.id, inputMax, "AB");
+                                    }
+                                  }}
+                                  onDoubleClick={() => {
+                                    const cur = String(sm[c.id] ?? "").trim().toUpperCase();
+                                    setMark(subj, c.id, inputMax, cur === "AB" ? "" : "AB");
+                                  }}
+                                />
+                              </td>
+                            );
+                          })}
                           <td style={{ textAlign: "center", fontWeight: 800 }}>
                             {calc.hasAny ? calc.total : "—"}
                           </td>
@@ -1112,16 +1116,28 @@ export default function CbseReportStudio({
                       </tr>
                       <tr>
                         <th colSpan={3} className="th-t1-sub">INTERNAL ASSESSMENT</th>
-                        <th rowSpan={2} className="th-t1-sub">{term1Comps[3]?.label || "S.A-1"}<br />MM-{term1Comps[3]?.max ?? 80}</th>
+                        <th rowSpan={2} className="th-t1-sub">
+                          {term1Comps[3]?.label || "S.A-1"}
+                          {!isClass11 && <><br />MM-{term1Comps[3]?.max ?? 80}</>}
+                        </th>
                         <th colSpan={3} className="th-t2-sub">INTERNAL ASSESSMENT</th>
-                        <th rowSpan={2} className="th-t2-sub">{term2Comps[3]?.label || "S.A-2"}<br />MM-{term2Comps[3]?.max ?? 80}</th>
+                        <th rowSpan={2} className="th-t2-sub">
+                          {term2Comps[3]?.label || "S.A-2"}
+                          {!isClass11 && <><br />MM-{term2Comps[3]?.max ?? 80}</>}
+                        </th>
                       </tr>
                       <tr>
                         {term1Comps.slice(0, 3).map((c) => (
-                          <th key={`t1-${c.id}`} className="th-t1-leaf">{c.label}<br />MM-{String(c.max).padStart(2, "0")}</th>
+                          <th key={`t1-${c.id}`} className="th-t1-leaf">
+                            {c.label}
+                            {!isClass11 && <><br />MM-{String(c.max).padStart(2, "0")}</>}
+                          </th>
                         ))}
                         {term2Comps.slice(0, 3).map((c) => (
-                          <th key={`t2-${c.id}`} className="th-t2-leaf">{c.label}<br />MM-{String(c.max).padStart(2, "0")}</th>
+                          <th key={`t2-${c.id}`} className="th-t2-leaf">
+                            {c.label}
+                            {!isClass11 && <><br />MM-{String(c.max).padStart(2, "0")}</>}
+                          </th>
                         ))}
                       </tr>
                     </thead>
