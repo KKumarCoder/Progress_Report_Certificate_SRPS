@@ -141,9 +141,12 @@ export default function MyTestStudio({
       .catch(() => {});
   }, []);
 
-  const defaultSubjectsForClass = (cls) => {
+  const defaultSubjectsForClass = (cls, sec = section) => {
     const classCfg = resolveConfigForClass(config, cls);
-    const custom = cbseSubjectsMap?.[String(cls)];
+    const secKey = sec ? `${cls}::${sec}` : "";
+    const custom =
+      (secKey && cbseSubjectsMap?.[secKey]?.length ? cbseSubjectsMap[secKey] : null) ||
+      cbseSubjectsMap?.[String(cls)];
     const subjectNames =
       Array.isArray(custom) && custom.length
         ? custom
@@ -190,13 +193,13 @@ export default function MyTestStudio({
       if (res?.sheet) {
         const s = res.sheet;
         setClassIncharge(s.classIncharge || "");
-        setColumns(Array.isArray(s.columns) && s.columns.length ? s.columns : defaultSubjectsForClass(className));
+        setColumns(Array.isArray(s.columns) && s.columns.length ? s.columns : defaultSubjectsForClass(className, section));
         setRows(Array.isArray(s.rows) && s.rows.length ? s.rows : buildRowsFromClass(className, section));
         setIsLocked(Boolean(s.locked));
         setLockedByName(s.lockedByName || "");
       } else {
         setClassIncharge("");
-        setColumns(defaultSubjectsForClass(className));
+        setColumns(defaultSubjectsForClass(className, section));
         setRows(buildRowsFromClass(className, section));
         setIsLocked(false);
         setLockedByName("");
@@ -536,7 +539,7 @@ export default function MyTestStudio({
   const syncClassStudents = () => {
     if (isLocked) return;
     const nextRows = buildRowsFromClass(className, section, rows);
-    const nextCols = defaultSubjectsForClass(className);
+    const nextCols = defaultSubjectsForClass(className, section);
     setRows(nextRows);
     setColumns(nextCols);
     scheduleAutoSave({ rows: nextRows, columns: nextCols });

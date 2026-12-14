@@ -254,7 +254,12 @@ export default function CbseReportStudio({
     );
   }
 
-  const customClassSubjects = cbseConfig?.classSubjects?.[String(student.className)];
+  const secProfileKey = student.section ? `${student.className}::${student.section}` : "";
+  const customClassSubjects =
+    (secProfileKey && cbseConfig?.classSubjects?.[secProfileKey]?.length
+      ? cbseConfig.classSubjects[secProfileKey]
+      : null) ||
+    cbseConfig?.classSubjects?.[String(student.className)];
   const rawSubjects =
     Array.isArray(customClassSubjects) && customClassSubjects.length
       ? customClassSubjects

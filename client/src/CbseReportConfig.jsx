@@ -29,7 +29,11 @@ export default function CbseReportConfig({ masters, config, toast }) {
   const allClasses = (masters?.classes || [])
     .filter((c) => c.active !== false)
     .map((c) => String(c.name || c.id));
+  const allSections = (masters?.sections || [])
+    .filter((s) => s.active !== false)
+    .map((s) => String(s.name || s.id));
   const [selectedClass, setSelectedClass] = useState(allClasses[0] || "1");
+  const [selectedSection, setSelectedSection] = useState("");
   const [newCoArea, setNewCoArea] = useState("");
 
   useEffect(() => {
@@ -87,10 +91,14 @@ export default function CbseReportConfig({ masters, config, toast }) {
   };
 
   const defaultSubjects = (config?.subjects || []).map((s) => s.name || s);
+  const profileKey = selectedSection ? `${selectedClass}::${selectedSection}` : selectedClass;
+  const hasSectionOverride = Boolean(selectedSection && cfg.classSubjects?.[profileKey]?.length);
   const currentClassSubjects =
-    cfg.classSubjects?.[selectedClass]?.length
-      ? cfg.classSubjects[selectedClass]
-      : defaultSubjects;
+    cfg.classSubjects?.[profileKey]?.length
+      ? cfg.classSubjects[profileKey]
+      : cfg.classSubjects?.[selectedClass]?.length
+        ? cfg.classSubjects[selectedClass]
+        : defaultSubjects;
 
   const setClassSubjectsText = (text) => {
     const list = text
@@ -99,8 +107,16 @@ export default function CbseReportConfig({ masters, config, toast }) {
       .filter(Boolean);
     setCfg((prev) => ({
       ...prev,
-      classSubjects: { ...(prev.classSubjects || {}), [selectedClass]: list },
+      classSubjects: { ...(prev.classSubjects || {}), [profileKey]: list },
     }));
+  };
+
+  const clearSectionOverride = () => {
+    if (!selectedSection) return;
+    const nextMap = { ...(cfg.classSubjects || {}) };
+    delete nextMap[profileKey];
+    setCfg((prev) => ({ ...prev, classSubjects: nextMap }));
+    toast(`Cleared custom subjects for Class ${selectedClass} (${selectedSection})`);
   };
 
   const applySubjectsToAll = () => {
@@ -336,6 +352,21 @@ export default function CbseReportConfig({ masters, config, toast }) {
                   ))}
                 </select>
               </div>
+              <div className="anv-cbse-cfg-select-wrap">
+                <label>Selected Section</label>
+                <select value={selectedSection} onChange={(e) => setSelectedSection(e.target.value)}>
+                  <option value="">All Sections (Default)</option>
+                  {allSections.map((s) => (
+                    <option key={s} value={s}>{s}</option>
+                  ))}
+                </select>
+              </div>
+              {hasSectionOverride && (
+                <button type="button" className="anv-cbse-cfg-btn-outline" onClick={clearSectionOverride}>
+                  <Trash2 size={14} />
+                  <span>Reset to Class Default</span>
+                </button>
+              )}
               <button type="button" className="anv-cbse-cfg-btn-outline" onClick={applySubjectsToAll}>
                 <Check size={15} />
                 <span>Copy to All {allClasses.length} Classes</span>
