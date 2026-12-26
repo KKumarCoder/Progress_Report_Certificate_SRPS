@@ -2524,12 +2524,12 @@ function cbseLimitsForStudent(cbseCfg, student, termKey) {
 function cbseLimitsForSubject(baseLimits, student, subj) {
   const cls = String(student?.className || "").trim();
   const sub = String(subj || "").trim().toUpperCase();
-  if (["11", "12"].includes(cls)) {
+  if (cls === "11") {
     const flex = {};
     for (const k of Object.keys(baseLimits)) flex[k] = 100;
     return flex;
   }
-  if (cls === "9" && sub === "COMPUTER") {
+  if (["9", "10"].includes(cls) && sub === "COMPUTER") {
     return { ...baseLimits, pt: 40, exam: 50 };
   }
   return baseLimits;

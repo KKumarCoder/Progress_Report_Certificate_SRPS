@@ -289,7 +289,7 @@ export default function CbseReportStudio({
       return c;
     });
   };
-  const isClass11 = ["11", "12"].includes(String(student?.className || "").trim());
+  const isClass11 = String(student?.className || "").trim() === "11";
   const term1Comps = resolveComps("term1");
   const term2Comps = resolveComps("term2");
   const activeComps = term === "term1" ? term1Comps : term2Comps;
@@ -297,7 +297,7 @@ export default function CbseReportStudio({
   const resolveCompsForSubject = (tk, subj) => {
     const base = resolveComps(tk);
     if (
-      String(student.className || "").trim() === "9" &&
+      ["9", "10"].includes(String(student.className || "").trim()) &&
       String(subj || "").trim().toUpperCase() === "COMPUTER"
     ) {
       return base.map((c) => {
